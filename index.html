@@ -490,7 +490,7 @@ after('go','飛行物理',()=>{if(!P.d.heli)return;P.heli=true;P.thr=.5;P.v=30;c
 /* ===== 掛載說明 ===== */
 const TY={ir:'紅外線空對空：射後不理，靠熱訊號追蹤',rad:'雷達空對空：超視距，需雷達鎖定',agm:'空對地飛彈：鎖定地面目標',arm:'反輻射飛彈：只打防空雷達',bomb:'炸彈：大範圍破壞',rkt:'火箭：無導引，機頭對準齊射'};
 const DS={'AIM-9X':'高機動、大離軸角','AIM-9M':'經典近距彈','AIM-9L':'早期全向攻擊型','IRIS-T':'纏鬥機動極佳','ASRAAM':'速度快、射程較長','R-73':'俄製近戰利器','R-74M':'R-73 改良型','PL-10':'大離軸角近戰彈','AIM-7M':'舊式半主動中程彈','Aspide':'義製中程彈','AIM-120C':'主動雷達主力彈','AIM-120D':'增程型','Meteor':'衝壓引擎，遠距末段能量高','R-27ER':'半主動增程彈','R-77':'主動雷達中程彈','R-77-1':'R-77 增程型','R-37M':'超長程，打大型機','PL-15':'長程主動雷達彈','MICA-IR':'紅外線中近程','MICA-EM':'主動雷達中程','AGM-65':'反裝甲飛彈','AGM-114':'地獄火，反戰車','AGM-88':'高速反雷達','Vikhr':'雷射駕束反戰車','Ataka':'反戰車飛彈','Brimstone':'小型反裝甲，可帶多枚','GBU-12':'500 磅雷射導引','GBU-31':'2000 磅衛星導引','GBU-39':'小直徑滑翔彈，攜量大','KAB-500':'俄製導引炸彈','Mk-82':'無導引，靠投彈時機','FAB-500':'無導引重型炸彈','Hydra-70':'70 mm 火箭','S-8':'80 mm 火箭','S-13':'122 mm 重火箭'};
-show=flow('show',show);after('show','飛行物理',()=>{const lo=$('lo');lo.querySelectorAll('small').forEach(e=>e.remove());lo.querySelectorAll('select').forEach((s,i)=>{const n=st_[i];if(!n)return;const w=W[n],e=document.createElement('small');e.style.cssText='display:block;color:#a9bfca;margin:0 2px 6px';e.textContent=TY[CLU[n]?'clu':INC[n]?'inc':w.t]+(DS[n]?'。'+DS[n]:'')+(w.r?`（射程 ${w.r/1000} km）`:w.t=='bomb'?'（自由落體）':'');s.after(e)})});
+show=flow('show',show);after('show','飛行物理',()=>{const lo=$('lo');lo.querySelectorAll('small').forEach(e=>e.remove());lo.querySelectorAll('select').forEach((s,i)=>{const n=st_[i];if(!n)return;const w=W[n],e=document.createElement('small');e.style.cssText='display:block;color:#a9bfca;margin:0 2px 6px';e.textContent=TY[CLU[n]?'clu':INC[n]?'inc':w.t]+(DS[n]?'。'+DS[n]:'')+(w.r?`（射程 ${w.r/1000} km）`:'（自由落體）');s.after(e)})});
 
 /* ===== 配樂（原創、即時合成） ===== */
 let mg=null,nx=0,stp=0,musicOn=true;
@@ -679,12 +679,12 @@ heli:[['sys',14,30,320,335],['adi',362,100,300,265],['radar',690,30,320,335],['d
 let ccrp=false,armed=false,pod=false,zoom=0;const podCam=new THREE.PerspectiveCamera(10,1,1,150000);
 function ccrpLeft(){const I=bombPoint(),p=P.o.position,t=tgt.o.position;return Math.hypot(t.x-p.x,t.z-p.z)-(I?Math.hypot(I.x-p.x,I.z-p.z):0)}
 function release(){const w=P.w[weap];armed=false;if(!w.c)return;w.c--;launch(P,w.r?tgt:null,w.n);say('投彈 '+w.n)}
-document.head.insertAdjacentHTML('beforeend','<style>#pf{position:fixed;display:none;pointer-events:none;border:1px solid #7dffa0;color:#7dffa0;font:11px monospace;backdrop-filter:grayscale(1) contrast(1.4);-webkit-backdrop-filter:grayscale(1) contrast(1.4)}#pf span{background:rgba(4,20,16,.72);padding:1px 5px 1px 1px}#pf b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:0;width:42px;height:42px;background:linear-gradient(#7dffa0,#7dffa0) 0 50%/14px 2px no-repeat,linear-gradient(#7dffa0,#7dffa0) 100% 50%/14px 2px no-repeat,linear-gradient(#7dffa0,#7dffa0) 50% 0/2px 14px no-repeat,linear-gradient(#7dffa0,#7dffa0) 50% 100%/2px 14px no-repeat}#btns{grid-template-columns:repeat(5,42px);gap:4px}button[data-k]{height:42px;padding:0;font-size:11px}@media(pointer:coarse) and (orientation:landscape){#kl{max-width:calc(100vw - 400px)}}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#pf{position:fixed;display:none;pointer-events:none;border:1px solid #7dffa0;color:#7dffa0;font:11px monospace;backdrop-filter:grayscale(1) contrast(1.4);-webkit-backdrop-filter:grayscale(1) contrast(1.4)}#pf b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:28px monospace}#btns{grid-template-columns:repeat(5,42px);gap:4px}button[data-k]{height:42px;padding:0;font-size:11px}@media(pointer:coarse) and (orientation:landscape){#kl{max-width:calc(100vw - 400px)}}</style>');
 document.body.insertAdjacentHTML('beforeend','<div id=pf><span></span><b>┼</b></div>');
 function podView(){const el=$('pf');if(!on||!pod){el.style.display='none';return}const s=LY.ps,x=LY.px|0,y=LY.py|0;
 let q;if(tgt&&!tgt.air)q=tgt.o.position.clone();else{q=ray(P.o.position,fwd(P),15000);if(!q){q=P.o.position.clone().addScaledVector(fwd(P),4000);q.y=ht(q.x,q.z)}}
-pdQ=q;podCam.position.copy(podEye());podCam.fov=[14,6,2.5][zoom];podCam.updateProjectionMatrix();podCam.lookAt(q);const a=P.o.visible,b=cp&&cp.visible;P.o.visible=false;if(cp)cp.visible=false;R.shadowMap.autoUpdate=false;R.setScissorTest(true);R.setScissor(x,HH-y-s,s,s);R.setViewport(x,HH-y-s,s,s);R.render(sc,podCam);R.setScissorTest(false);R.setViewport(0,0,WW,HH);R.shadowMap.autoUpdate=true;P.o.visible=a;if(cp)cp.visible=b;
-{const f=avP().tv?'grayscale(.9) brightness(1.5)':'grayscale(1) brightness(1.5) contrast(1.3)';if(el.dataset.f!=f){el.dataset.f=f;el.style.backdropFilter=el.style.webkitBackdropFilter=f}}Object.assign(el.style,{display:'block',left:x+'px',top:y+'px',width:s+'px',height:s+'px'});el.firstChild.textContent=` ${avP().tn.split('／')[0]} ${avP().tv?'TV':'IR'} ×${[1,2,5][zoom]} ${(q.distanceTo(P.o.position)/1000).toFixed(1)}km`}
+podCam.position.copy(P.o.position).add(V(0,-4,0));podCam.fov=[14,6,2.5][zoom];podCam.updateProjectionMatrix();podCam.lookAt(q);const a=P.o.visible,b=cp&&cp.visible;P.o.visible=false;if(cp)cp.visible=false;R.shadowMap.autoUpdate=false;R.setScissorTest(true);R.setScissor(x,HH-y-s,s,s);R.setViewport(x,HH-y-s,s,s);R.render(sc,podCam);R.setScissorTest(false);R.setViewport(0,0,WW,HH);R.shadowMap.autoUpdate=true;P.o.visible=a;if(cp)cp.visible=b;
+Object.assign(el.style,{display:'block',left:x+'px',top:y+'px',width:s+'px',height:s+'px'});el.firstChild.textContent=` ${avP().tn.split('／')[0]} ${avP().tv?'TV':'IR'} ×${[1,2,5][zoom]} ${(q.distanceTo(P.o.position)/1000).toFixed(1)}km`}
 
 after('hud','材質',()=>{if(on&&P.dm){damageUI();const w=P.w[weap];H.font='12px system-ui';H.fillStyle=H.strokeStyle='#7dffa0';H.lineWidth=1.5;
 if(ccrp&&w.t=='bomb'){if(tgt&&!tgt.air){const X_=WW/2+cl(rel(tgt.o.position).az,-.6,.6)*WW*.7,left=ccrpLeft();H.beginPath();H.moveTo(X_,HH*.34);H.lineTo(X_,HH*.62);H.stroke();lab([`CCRP ${armed?'待投':MOB?'按發射待投':'按 Enter 待投'}`,left>0?(left/Math.max(P.v,1)).toFixed(1)+'s':'已飛過投彈點'],WW/2,HH*.6,10)}else lab([MOB?'CCRP：按「換目標」選地面目標':'CCRP：按 T 選地面目標'],WW/2,HH*.6,10)}
@@ -1053,7 +1053,7 @@ const mk=insig(/su27|su30|su34|su25|su57|mig/.test(key)&&NAT(nm)=='us'?'ru':NAT(
 g.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=true});return g});
 
 /* ===== 掛載：依類型安排掛點，彈體縮回真實比例 ===== */
-stores=flow('stores',stores);around('stores','蒙皮',(next,g,key)=>{const s=FS[key];if(!s||GLB['a:'+key])return next(g,key);g.userData.st.forEach(o=>g.remove(o));g.userData.st=[];const[L,sp]=S[key],h2=sp/2,ord={ir:0,rad:1,arm:2,agm:3,rkt:4,bomb:5,ecm:5.5,tank:6},bay=s.b=='s'||s.stl,l=st_.filter(n=>n&&W[n].t!='tgp'&&(W[n].t!='ecm'||ECD[n].m=='p')&&(!bay||W[n].t=='tank')).slice().sort((a,b)=>ord[W[a].t]-ord[W[b].t]),tip=s.rail&&!ecW&&l.length&&W[l[0]].t=='ir',y0=s.y??.05;
+stores=flow('stores',stores);around('stores','蒙皮',(next,g,key)=>{const s=FS[key];if(!s||GLB['a:'+key])return next(g,key);g.userData.st.forEach(o=>g.remove(o));g.userData.st=[];const[L,sp]=S[key],h2=sp/2,ord={ir:0,rad:1,arm:2,agm:3,rkt:4,bomb:5,ecm:5.5,tank:6},bay=s.b=='s'||s.stl,l=st_.filter(n=>n&&(W[n].t!='ecm'||ECD[n].m=='p')&&(!bay||W[n].t=='tank')).slice().sort((a,b)=>ord[W[a].t]-ord[W[b].t]),tip=s.rail&&!ecW&&l.length&&W[l[0]].t=='ir',y0=s.y??.05;
 l.forEach((n,i)=>{const T=W[n].t,rn=l.length-(tip?1:0),j=i-(tip?1:0),f=tip&&!i?1:rn>1?.84-j*(.84-.34)/(rn-1):.52,cnt=Math.max(1,Math.round((PER[n]||2)/2)),mul=T=='rkt'?1:Math.min(cnt,4);[-1,1].forEach(k=>{const o=new THREE.Group(),[le,te]=wAt(s.w,f),yw=y0+(f-s.w[0][0])*h2*(s.d||0),sc=1;o.userData.n=n;
 for(let q=0;q<mul;q++){let e;if(GLB['w:'+n]){e=new THREE.Group();e.add(model('w:'+n,3.2))}else e=munition(n);e.scale.setScalar(sc*(mul>3?.75:1));if(mul>1)e.position.set(q%2?.26:-.26*(mul>1?1:0),q>1?-.42:0,0);o.add(e)}
 if(tip&&!i)o.position.set(k*(h2+.19),yw+.02,(le+te)/2*L+.2);else{const drop=T=='tank'?1.02:T=='bomb'?.72:T=='rkt'?.68:.58,z=(le*.55+te*.45)*L+.25;o.position.set(k*f*h2,yw-drop,z);const p=new THREE.Shape([[1.1,0],[-1.2,0],[-.85,-.34],[.75,-.34]].map(a=>new THREE.Vector2(...a))),pq=new THREE.ExtrudeGeometry(p,{depth:.1,bevelEnabled:false});pq.rotateY(-1.5708);mesh(pq,paint(PTN[key][1],0,1,.1),o,.05,drop-.04,0)}
@@ -2388,7 +2388,7 @@ else if(K=='ball'){lathe([[.7,-h],[1,-h+.2],[1,h-.28],[.9,h-.2]],m);mesh(new THR
 else if(K=='dsp'){lathe([[.72,-h],[.95,-h+.12],[1,-h+.4],[1,h-.5]],m);cone(h-.5,.5,1,m);const c=new THREE.CircleGeometry(r*.7,20);c.rotateY(3.1416);mesh(c,MT.blk,s,0,0,-h-.003);for(let i=0;i<8;i++)for(const k of[-1,1])mesh(new THREE.BoxGeometry(.05,.02,.06),MT.blk,s,k*r*.45,-r*.93,-L*.12-i*.11);band(L*.1,MC.d);band(-L*.08,MC.d)}
 else{const tp=K=='tip';lathe([[.96,-h+(tp?.5:.3)],[1,-h+(tp?.6:.4)],[1,h-(tp?.8:.45)],[.96,h-(tp?.7:.38)]],m);cone(h-(tp?.72:.4),tp?.72:.4,1,MC.n);cone(-h+(tp?.52:.32),tp?.52:.32,-1,MC.n);band(L*.22,MC.d);band(-L*.22,MC.d);if(tp){mesh(new THREE.BoxGeometry(r*.5,r*2.7,L*.16),MC.n,s,0,0,L*.1);mesh(new THREE.BoxGeometry(r*.5,r*2.7,L*.16),MC.n,s,0,0,-L*.24)}else mesh(new THREE.BoxGeometry(r*.8,r*.5,L*.3),MC.n,s,0,-r*.85,0)}
 if(K!='tip'&&K!='pyl'){mesh(new THREE.BoxGeometry(.09,.14,Math.min(1.4,L*.45)),MC.g,s,0,r+.06,0)}return s}
-const podBuild=n=>RPD[n]?podBody(n):ECD[n]?ecmBody(n):TGD[n]?tgpBody(n):null;
+const podBuild=n=>RPD[n]?podBody(n):ECD[n]?ecmBody(n):null;
 
 /* ---- 掛載後處理：標記每一枚、補上彈頭、安裝電戰莢艙 ---- */
 const itemsOf=o=>{const l=o.children.filter(c=>!c.isMesh&&!c.isInstancedMesh);return l.length?l:[o]};
@@ -2415,7 +2415,7 @@ const v=P.vel||fwd(P).multiplyScalar(P.v),b=fwd(P),k=v.clone().multiplyScalar(-.
 let rkH=0,rkL=0;after('step','掛架',dt=>{if(!on||help||!P)return;const w=P.w[weap];rkL+=dt;if(!keys.enter||!w||!RPD[w.n]||w.t!='rkt'||!(w.c>0)||P.hp<=0||P.dead){rkH=0;return}if((rkH+=dt)>.28&&rkL>.085){rkL=0;fire()}});
 
 /* ---- 電戰莢艙效果 ---- */
-const avU=u=>{if(!u||!u.d)return AV0;if(u.av_)return u.av_;const a=Object.assign({jam:0},avOf(u.d));for(const w of u.w||[]){const T=w.c>0&&TGD[w.n];if(T&&!a.pd){a.pd=w.n;a.tn=T.nm;a.tz=T.z;a.tv=!!T.tv;a.tr=T.r}const e=w.c>0&&ECD[w.n];if(!e)continue;a.jam=Math.max(a.jam,e.jam||0);a.fl+=e.fl||0;a.cf+=e.cf||0;if(e.mw&&!a.mw)a.mw=e.mw;if((e.ir||0)>a.jl){a.jl=e.ir;a.jn=w.n}}return u.av_=a};
+const avU=u=>{if(!u||!u.d)return AV0;if(u.av_)return u.av_;const a=Object.assign({jam:0},avOf(u.d));for(const w of u.w||[]){const e=w.c>0&&ECD[w.n];if(!e)continue;a.jam=Math.max(a.jam,e.jam||0);a.fl+=e.fl||0;a.cf+=e.cf||0;if(e.mw&&!a.mw)a.mw=e.mw;if((e.ir||0)>a.jl){a.jl=e.ir;a.jn=w.n}}return u.av_=a};
 /* 射控雷達的有效距離縮短；近距離會被燒穿 */
 const jamK=u=>1-.32*avU(u).jam;
 /* 依導引頭世代：每秒干擾成功率、徹底失鎖的機率 */
@@ -2424,7 +2424,7 @@ const RJ=[.125,.08,.045],RL_=[.75,.6,.45];function rfJam(m,T,l,lv,dt){const j=T.
 function yank(m){const a=rnd(0,6.283),b=rnd(.05,.13);m.o.rotateX(Math.cos(a)*b);m.o.rotateY(Math.sin(a)*b)}
 const ecT=()=>{const l=P.w.filter(w=>w.t=='ecm'&&w.c>0).map(w=>w.n);return l.length?'｜電戰 '+l.join('、'):''};
 /* 莢艙不是武器：切換武器時跳過 */
-const noW=w=>w&&(w.t=='ecm'||w.t=='tank'||w.t=='tgp');function okW(){if(!noW(P.w[weap]))return;const i=P.w.findIndex(w=>!noW(w));if(i<0){P.w.push({n:'僅機砲',c:0,t:'rkt',r:1});weap=P.w.length-1}else weap=i}
+const noW=w=>w&&(w.t=='ecm'||w.t=='tank');function okW(){if(!noW(P.w[weap]))return;const i=P.w.findIndex(w=>!noW(w));if(i<0){P.w.push({n:'僅機砲',c:0,t:'rkt',r:1});weap=P.w.length-1}else weap=i}
 around('press','掛架',(next,c)=>{if(on&&c=='keyj'&&!help){const t=P.w.find(w=>w.t=='tank'&&w.c);if(t&&!P.dead){jett(P,P.ext>0);if(NET.on)NET.tell('j',P.ext>0?1:0);t.c=0;P.ext=0;say('副油箱已拋棄')}return}next(c);if(on&&c=='keyg'){for(let i=0;i<P.w.length&&noW(P.w[weap]);i++)weap=(weap+1)%P.w.length;okW()}});
 after('go','掛架',()=>{if(!on||!P)return;P.av_=null;cmFill(P);okW();TNK.forEach(q=>sc.remove(q.o));TNK.length=0});
 
@@ -2436,63 +2436,6 @@ function tanks(dt){for(let i=TNK.length;i--;){const q=TNK[i];if(!q.o){if((q.wait
 if(q.wet&&q.t<2.6&&Math.random()<dt*46)part(o.position.clone().add(V(0,0,-2.3).applyQuaternion(o.quaternion)),q.v.clone().multiplyScalar(.7).add(V(rnd(-2,2),rnd(-2,2),rnd(-2,2))),{L:rnd(.5,1.1),s0:.25,s1:rnd(1.2,2.4),a:.34*(1-q.t/2.8),c:[.86,.88,.9],d:1.6});
 const p=o.position,h=Math.max(0,ht(p.x,p.z));if(p.y<=h+.4||q.t>45){if(q.t<=45){p.y=h;hitFx(p.clone(),{cal:46,v:q.v},null);hitFx(p.clone().add(V(rnd(-1,1),0,rnd(-1,1))),{cal:40,v:q.v},null);if(q.wet&&ht(p.x,p.z)>0){for(let j=0;j<6;j++)part(p.clone().add(V(rnd(-1.5,1.5),.8,rnd(-1.5,1.5))),V(rnd(-4,4),rnd(3,9),rnd(-4,4)),{k:2,L:rnd(.3,.7),s0:2,s1:rnd(4,7),a:.95,d:1.8})}}sc.remove(o);TNK.splice(i,1)}}}
 before('step','掛架',dt=>{if(on&&!help)tanks(dt)});after('clear','掛架',()=>{TNK.forEach(q=>q.o&&sc.remove(q.o));TNK.length=0});
-</script>
-<script>
-/* ===== 瞄準吊艙：掛上才有光電瞄準畫面；F-35、直升機等內建者不需掛載 =====
-   nm 全名；z 變焦段數；r 可發現車輛的距離 km；tv 只有電視（日間）；s 外型 */
-const TGD={
-LANTIRN:{nm:'AN/AAQ-14 LANTIRN',z:2,r:20,L:2.5,R:.19,s:'lan',c:'g',kg:245,t:'1980 年代起的夜間瞄準吊艙'},
-Litening:{nm:'AN/AAQ-28 Litening',z:3,r:28,L:2.2,R:.2,s:'ball',c:'g',kg:208,t:'熱像、電視與雷射照射合一，多國使用'},
-'Litening III':{nm:'Litening III',z:3,r:28,L:2.2,R:.2,s:'ball',c:'g',kg:208,t:'第三代熱像版 Litening'},
-'Litening 5':{nm:'Litening 5',z:3,r:33,L:2.2,R:.2,s:'ball',c:'g',kg:208,t:'短波紅外線、解析度更高的新型 Litening'},
-Sniper:{nm:'AN/AAQ-33 Sniper',z:3,r:34,L:2.5,R:.15,s:'wedge',c:'g',kg:202,t:'楔形藍寶石窗，影像穩定、距離遠'},
-ATFLIR:{nm:'AN/ASQ-228 ATFLIR',z:3,r:30,L:1.83,R:.165,s:'ball',c:'g',kg:191,t:'美國海軍大黃蜂專用'},
-'AAS-38':{nm:'AN/AAS-38 Nite Hawk',z:2,r:18,L:1.84,R:.165,s:'lan',c:'g',kg:158,t:'大黃蜂早期使用的熱像吊艙'},
-'Pave Spike':{nm:'AN/AVQ-23 Pave Spike',z:2,r:12,tv:1,L:3.66,R:.13,s:'spike',c:'w',kg:209,t:'越戰時期的日間電視吊艙，裝在機腹飛彈凹槽'},
-'Pave Tack':{nm:'AN/AVQ-26 Pave Tack',z:2,r:18,L:4.2,R:.29,s:'tack',c:'w',kg:629,t:'大型熱像吊艙，後端轉塔可向後照射；很重'},
-TALIOS:{nm:'TALIOS',z:3,r:34,L:2.6,R:.19,s:'wedge',c:'g',kg:250,t:'法國新一代吊艙，飆風與升級後幻象 2000D 使用'},
-Damocles:{nm:'Damocles',z:3,r:28,L:2.5,R:.19,s:'ball',c:'g',kg:265,t:'法國第三代熱像吊艙'},
-'PDLCT-S':{nm:'PDLCT-S',z:2,r:20,L:2.9,R:.17,s:'lan',c:'g',kg:290,t:'幻象 2000D 的熱像照射吊艙'},
-'ATLIS II':{nm:'ATLIS II',z:2,r:13,tv:1,L:2.52,R:.15,s:'spike',c:'w',kg:170,t:'法國日間電視照射吊艙'},
-T220:{nm:'T220',z:3,r:26,L:2.7,R:.18,s:'ball',c:'g',kg:200,t:'俄製瞄準吊艙，主要見於 MiG-29M／35 系列'},
-'Sapsan-E':{nm:'Sapsan-E',z:2,r:20,L:3,R:.18,s:'lan',c:'g',kg:250,t:'俄製「游隼」吊艙，曾展示與測試，未見大量配發'},
-'101KS-N':{nm:'101KS-N',z:3,r:30,L:2.7,R:.17,s:'wedge',c:'g',kg:200,t:'Su-57 的導航與瞄準吊艙'},
-'K/JDC-01A':{nm:'K/JDC-01A',z:3,r:26,L:2.6,R:.19,s:'ball',c:'w',kg:220,t:'中國殲-10 使用的瞄準吊艙'},
-'YINGS-III':{nm:'YINGS-III',z:3,r:30,L:2.6,R:.18,s:'wedge',c:'g',kg:220,t:'中國新型瞄準吊艙'},
-'EO TGP':{nm:'韓華 EO TGP',z:3,r:30,L:2.4,R:.17,s:'ball',c:'g',kg:200,t:'韓國為 KF-21 研發'}};
-delete TGD['EO TGP'];TGD['EO-TGP']={nm:'韓華 EO TGP',z:3,r:30,L:2.4,R:.17,s:'ball',c:'g',kg:200,t:'韓國為 KF-21 研發'};
-/* 載機：名稱比對, 可選, 預設 */
-const TGA=[[/^F-15E 攻/,'Sniper LANTIRN Litening','Sniper'],[/^F-15EX/,'Sniper','Sniper'],[/^F-16C/,'Sniper Litening LANTIRN','Sniper'],[/^F-16V/,'Sniper','Sniper'],[/^F\/A-18C/,'ATFLIR Litening AAS-38','ATFLIR'],[/^F\/A-18E/,'ATFLIR','ATFLIR'],[/^A-10C/,'Litening Sniper','Litening'],[/^AV-8B/,'Litening','Litening'],[/^B-52H 同/,'Litening Sniper','Litening'],[/^F-14A/,'LANTIRN',''],[/^F-4E 幽靈/,'Pave_Spike Pave_Tack','Pave_Spike'],[/^F-4D/,'Pave_Tack','Pave_Tack'],
-[/^EF-2000/,'Litening_III','Litening_III'],[/^Typhoon FGR4/,'Litening_III Litening_5','Litening_III'],[/^Typhoon T4/,'Litening_5 Litening_III','Litening_5'],[/^JAS39C/,'Litening_III','Litening_III'],[/^JAS39E/,'Litening_5 Litening_III','Litening_5'],[/^Rafale/,'TALIOS Damocles','TALIOS'],[/^Mirage 2000D/,'TALIOS Damocles PDLCT-S ATLIS_II','PDLCT-S'],[/^M346FA/,'Litening_5','Litening_5'],
-[/^Su-30MKI/,'Litening_III','Litening_III'],[/^Su-30SM|^Su-27SM/,'Sapsan-E',''],[/^Su-35S/,'T220 Sapsan-E',''],[/^MiG-29SMT/,'T220 Sapsan-E',''],[/^MiG-35/,'T220','T220'],[/^Su-57/,'101KS-N','101KS-N'],[/^J-10C/,'K/JDC-01A YINGS-III','K/JDC-01A'],[/^J-16/,'YINGS-III K/JDC-01A','YINGS-III'],[/^F-2A/,'Sniper','Sniper'],[/^KF-21/,'EO-TGP','EO-TGP'],[/^Tejas/,'Litening_III','Litening_III']];
-/* 掛載清單以空格分隔，名稱內的空格改用連字符號 */
-for(const n of Object.keys(TGD))if(n.includes(' ')){TGD[n.replace(/ /g,'-')]=TGD[n];delete TGD[n]}
-for(const a of TGA){a[1]=a[1].replace(/_/g,'-');a[2]=a[2].replace(/_/g,'-')}
-for(const n in TGD){const e=TGD[n];W[n]={t:'tgp',r:0};PER[n]=1;DS[n]=`${e.t}（${e.tv?'電視，日間':'熱像'}，${e.z} 段變焦，約 ${e.r} km 可發現車輛）`}
-TY.tgp='瞄準吊艙：起飛後按 P 或「吊艙」開啟畫面';
-const tgaOf=d=>TGA.find(a=>a[0].test(d.name)&&d.n!='敵');
-for(const d of DB){const a=tgaOf(d);if(!a)continue;d.pool2=(d.pool2||POOL[d.s])+' '+a[1];if(a[2])d.w+=` ${a[2]}*1`}
-
-/* ---- 外型 ---- */
-function tgpBody(n){const e=TGD[n],s=new THREE.Group(),m=MC[e.c],{L,R:r}=e,h=L/2,K=e.s,lathe=p=>{const g=new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(a[0]*r,a[1])),28);g.rotateX(1.5708);return mesh(g,m,s)},band=(z,w=.035,mm=MC.d)=>{const g=new THREE.CylinderGeometry(r*1.015,r*1.015,w,28,1,true);g.rotateX(1.5708);mesh(g,mm,s,0,0,z)};
-if(K=='wedge'){/* 楔形多面窗 */lathe([[.55,-h],[.92,-h+.14],[1,-h+.4],[1,h-.42]]);const N=6,P_=[],ix=[],z0=h-.43,rg=[[1,z0],[.98,z0+.12],[.12,h]];rg.forEach(([k,z],j)=>{for(let i=0;i<N;i++){const a=i/N*6.2832+.5236;P_.push(Math.cos(a)*r*k*(j==2?.9:1),j==2?r*.42+Math.sin(a)*r*.1:Math.sin(a)*r*k,z)}});for(let j=0;j<2;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;ix.push(a,b,b+N,a,b+N,a+N)}const cp_=P_.length/3;P_.push(0,r*.42,h);for(let i=0;i<N;i++)ix.push(2*N+i,2*N+(i+1)%N,cp_);const Q=[];for(const i of ix)Q.push(P_[i*3],P_[i*3+1],P_[i*3+2]);const uv=new Array(ix.length*2).fill(0),I=ix.map((_,i)=>i),g=buildGeo(Q,uv,I);g.computeVertexNormals();mesh(g,MC.gl,s);band(z0-.03,.07);band(-h*.3);const f=new THREE.BoxGeometry(r*.7,r*.5,.5);mesh(f,MC.d,s,0,-r*.9,-h*.45)}
-else if(K=='tack'){lathe([[.02,h],[.45,h-.12],[.8,h-.4],[1,h-.85],[1,-h+.75],[.93,-h+.62]].reverse());band(h*.3);band(-h*.25);for(const k of[-1,1])mesh(new THREE.BoxGeometry(.05,r*1.5,.7),m,s,k*r*.92,0,-h+.42)}
-else if(K=='spike'){lathe([[.5,-h],[.9,-h+.15],[1,-h+.45],[1,h-.5],[.86,h-.28]]);band(h*.45);band(-h*.1);band(-h*.55)}
-else{lathe([[.6,-h],[.92,-h+.1],[1,-h+.3],[1,h-.42],[.9,h-.26]]);band(h-.45,.05);band(-h*.15);const g=new THREE.BoxGeometry(r*1.1,r*.7,L*.3);mesh(g,MC.d,s,0,-r*.72,-L*.18);if(K=='lan')for(let i=0;i<5;i++)mesh(new THREE.BoxGeometry(r*2.03,.02,.02),MC.d,s,0,r*.2,-h*.4+i*.09)}
-return s}
-/* 會轉動的鏡頭：原點在球心，+z 為視線方向 */
-const hdC={};function tgpHead(n){const e=TGD[n];if(e.s=='wedge')return null;const r=e.R*(e.s=='spike'?.86:e.s=='tack'?.88:.93),g=new THREE.Group();if(!hdC[n]){const b=new THREE.SphereGeometry(r,22,16),w=new THREE.CylinderGeometry(r*.5,r*.5,.03,20);w.rotateX(1.5708);w.translate(0,0,r*.88);const f=new THREE.CylinderGeometry(r*.6,r*.66,.05,20,1,true);f.rotateX(1.5708);f.translate(0,0,r*.86);const q=new THREE.CylinderGeometry(r*.17,r*.17,.03,12);q.rotateX(1.5708);q.translate(r*.55,r*.42,r*.72);hdC[n]=[[b,MC.d],[w,MC.gl],[f,MC.g],[q,MC.r]]}hdC[n].forEach(([a,m])=>mesh(a,m,g));return g}
-
-/* ---- 掛在機腹或進氣道旁 ---- 依機型：[橫向 m（+ 為左）, 機身縱向比例] */
-const TGM={f16:[-.66,.15],f2:[-.66,.15],f15:[1.35,.08],f18:[.95,.06],a10:[-1.5,.03],av8:[-.86,.12],f14:[-1.9,.06],f4:[.5,.12],ef:[0,.03,.3],gripen:[-.6,.15],raf:[-.78,.15],m2k:[-.78,.13],m346:[0,.06],su30:[-1.3,.02],su27:[-1.3,.02],j16:[-1.3,.02],su57:[-1.3,.04],mig29:[-1.02,.1],j10:[-.62,.12],kf21:[.95,.12],tejas:[.62,.14]};
-around('stores','瞄準吊艙',(next,g,key)=>{const all=st_,T=st_.filter(n=>TGD[n]),fs=FS[key]&&!GLB['a:'+key]&&!HL[key];if(T.length)st_=all.map(n=>TGD[n]?'':n);try{next(g,key)}finally{st_=all}g.userData.tg=null;if(!fs||!T.length)return;const n=T[0],e=TGD[n],s=FS[key],L=S[key][0],h2=S[key][1]/2;let[x,zl,xs=x]=e.s=='tack'?[0,.02]:TGM[key]||[0,.08],z=zl*L,gap=.13;
-let y;if(key=='b52'){const f=.27,[le,te]=wAt(s.w,f);x=-f*h2;z=(le*.6+te*.4)*L;gap=.55;y=(s.y??.05)+(f-s.w[0][0])*h2*(s.d||0)-.1}else y=skinAt(g,1,xs,z,-1);if(y==null)y=-.6;/* 同在中線的電戰莢艙改掛到前方側邊 */if(Math.abs(x)<.2)for(const q of g.userData.st)if(ECD[q.userData.n]&&Math.abs(q.position.x)<.2){const E=ECD[q.userData.n],qx=e.R+E.r+.35,qy=skinAt(g,1,-qx,q.position.z,-1);q.position.x=-qx;if(qy!=null)q.position.y=qy-E.r-.16}
-const o=new THREE.Group();o.userData.n=n;o.userData.ecm=1;o.position.set(x,y-e.R-gap,z);o.add(munition(n));mesh(new THREE.BoxGeometry(.11,gap+.1,Math.min(1.3,e.L*.5)),paint((PTN[key]||PTN.f16)[1],0,1,.1),o,0,e.R+gap/2,0);const hd=tgpHead(n);if(hd){hd.position.set(0,0,e.s=='tack'?-e.L/2+.38:e.L/2-(e.s=='spike'?.2:.2));if(e.s=='tack')hd.rotation.x=1.5708;o.add(hd)}o.traverse(q=>{if(q.isMesh)q.castShadow=true});g.add(o);g.userData.st.push(o);g.userData.tg={o,hd,e}});
-
-/* ---- 鏡頭跟著瞄準點轉；畫面從吊艙位置看出去 ---- */
-let pdQ=null;const hq=new THREE.Quaternion(),hdZ=V(0,0,1);
-function podEye(){const t=P.o.userData.tg;if(!t||!t.o.visible)return P.o.position.clone().add(V(0,-4,0));const h=t.hd?t.hd.position:V(0,0,t.e.L/2);return V(h.x,h.y-.15,h.z).add(t.o.position).applyQuaternion(P.o.quaternion).add(P.o.position)}
-after('camera_','瞄準吊艙',dt=>{const t=on&&P&&P.o.userData.tg;if(!t||!t.hd)return;let d=V(0,0,1);if(pod&&pdQ)d=pdQ.clone().sub(podEye()).normalize().applyQuaternion(P.o.quaternion.clone().invert());else if(t.e.s=='tack')d.set(0,-1,.2).normalize();if(d.z<-.985)d.z=-.985;hq.setFromUnitVectors(hdZ,d);t.hd.quaternion.rotateTowards(hq,3.2*Math.max(dt,.001))});
 </script>
 <style>
 #nt{display:flex;gap:6px;margin:2px 0 8px}#nt button{flex:1;font:600 15px system-ui,"Noto Sans TC",sans-serif;padding:10px;border-radius:6px;border:1px solid #456;background:#122634;color:#a9bfca}#nt button[aria-selected=true]{background:#1f4a5c;color:#fff;border-color:#7fb8cc}
@@ -2774,7 +2717,7 @@ Object.assign(window,{PHO:{setImg,get pos(){return pos},set pos(v){pos=v},set si
 const MASS={b52:[83.3,141],tu95:[94.4,87],f35:[13.2,8.3],f22:[19.7,8.2],f15:[12.7,6.1],f16:[8.6,3.2],f18:[10.4,4.9],a10:[11.3,5],av8:[6.3,3.5],su25:[9.8,3],su27:[16.4,9.4],su30:[18.4,9.6],mig29:[11,3.5],ef:[11,5],gripen:[6.8,2.4],draken:[7.4,2.3],raf:[9.9,4.7],m2k:[7.5,3.2],m346:[4.9,2],f104:[6.4,2.6],j35:[14,7],fck:[6.5,2.1],f2:[9.5,3.7],j20:[17,11],j10:[8.9,4.5],j16:[17.7,9.5],su57:[18.5,10.3],su34:[22.5,12.1],mig31:[21.8,16.3],kf21:[11.8,6],tejas:[6.6,2.5],f86:[5,1.3],f100:[9.5,3.5],mig15:[3.7,1.2],mig17:[3.9,1.2],mig19:[5.2,1.8],hunter:[6.4,1.6],meteor:[4.8,1.3],mystere:[5.9,1.5],j29:[4.8,1.7],g91:[3.1,1.3],f4:[13.8,5.5],f5:[4.4,2],f8:[8,4.1],f105:[12.2,3.5],a4:[4.75,2.5],f14:[18.2,7.3],mig21:[5.8,2.3],mig23:[10.2,3.7],su17:[10.9,3.7],light:[12.7,4.3],mir3:[5.9,2.3],mirf1:[7.4,3.3],viggen:[9.8,4.5],q5:[6.4,2.9],marut:[6.2,2.2]},
 MSX=[[/^F-35B/,14.7,6.1],[/^F-35C/,15.7,9],[/^F-15E/,14.4,6],[/^(F\/A-18E|EA-18G)/,14.6,6.6],[/^JAS39E/,8,3.4],[/^MiG-29SMT|^MiG-35/,11.5,4.8]],
 KGS={'AGM-86C':1430,'AGM-158':1020,'Kh-555':1500,'Kh-101':2300,'Mk-82':230,'FAB-500':500,'FAB-250':250,M117:340,'GBU-12':230,'GBU-31':925,'GBU-39':130,'KAB-500':520,'LS-6':540,AASM:340,'CBU-24':370,'CBU-58':365,'Mk-20':222,'CBU-87':430,'CBU-97':420,'CBU-105':420,BL755:277,'BLG-66':300,BK90:600,'RBK-250':275,'RBK-500':430,'RBK-500SPBE':500,'2型子母彈':250,M116:310,'BLU-1':320,'BLU-27':380,'Mk-77':230,'ZAB-100':100,'ZB-360':360,'ZB-500':500,'250-3燃燒彈':230,'500-3燃燒彈':480,'凝固汽油罐':330,'AGM-65':250,'Kh-25':300,'Kh-29':660,'Kh-31P':600,'Kh-23':290,'KD-88':600,'YJ-91':600,'AGM-88':360,ALARM:268,Brimstone:50,'AGM-45':177,'AGM-12':260,'AIM-120C':157,'AIM-120D':162,'AIM-7M':230,'AIM-7E':205,Meteor:190,'R-27ER':350,'R-77':175,'R-77-1':190,'R-37M':510,'PL-15':200,'MICA-IR':112,'MICA-EM':112,Super530D:270,'R.530':192,'AIM-54A':460,'R-23R':222,'R-60':44,'R-73':105,'R-74M':110,Aspide:220},
-KGE=(()=>{for(const n in ECD)KGS[n]=ECD[n].kg;for(const n in TGD)KGS[n]=TGD[n].kg})(),massOf=d=>{const x=MSX.find(q=>q[0].test(d.name));return x?[x[1],x[2]]:MASS[d.s]||[12,4]},tkM=d=>cl(massOf(d)[0]*.085,.3,1.1),wtM=(n,d)=>n=='副油箱'?tkM(d):KGS[n]?KGS[n]/1000:WT[(W[n]||{}).t]||.1,refM=d=>{const m=massOf(d);return m[0]*1.04+m[1]*.5};
+KGE=(()=>{for(const n in ECD)KGS[n]=ECD[n].kg})(),massOf=d=>{const x=MSX.find(q=>q[0].test(d.name));return x?[x[1],x[2]]:MASS[d.s]||[12,4]},tkM=d=>cl(massOf(d)[0]*.085,.3,1.1),wtM=(n,d)=>n=='副油箱'?tkM(d):KGS[n]?KGS[n]/1000:WT[(W[n]||{}).t]||.1,refM=d=>{const m=massOf(d);return m[0]*1.04+m[1]*.5};
 /* 目前總重：燃油逐漸減少、武器投出即減輕；副油箱內的油先用 */
 function massP(){const d=P.d,m=massOf(d);let s=m[0]*1.01+m[1]*(P.fuel==null?1:P.fuel);for(const w of P.w){if(!w.c)continue;if(w.t=='tank')s+=w.c*tkM(d)*(.12+.88*cl((P.ext||0)/(w.c*.25),0,1));else s+=w.c*wtM(w.n,d)}return s}
 let loadT=()=>P.w.reduce((s,w)=>s+w.c*wtM(w.n,P.d),0);
@@ -3071,55 +3014,55 @@ F-35B 閃電II|AN/APG-81|A|150|60|2|AN/ASQ-239|m|AN/AAQ-37 DAS|48|0||AN/AAQ-40 E
 F-35C 閃電II|AN/APG-81|A|150|60|2|AN/ASQ-239|m|AN/AAQ-37 DAS|48|0||AN/AAQ-40 EOTS~3|1|1
 F-22A 猛禽|AN/APG-77(V)1|A|200|60|2|AN/ALR-94|m|AN/AAR-56|60|60|||0|1
 F-15C 鷹|AN/APG-63(V)1|D|130|60|1|AN/ALR-56C|m||60|120|||1|1
-F-15E 攻擊鷹|AN/APG-70|D|140|60|2|AN/ALR-56C|m||60|120|||1|1
-F-15EX 鷹II|AN/APG-82(V)1|A|180|60|2|AN/ALQ-250 EPAWSS|m||120|120|||1|1
-F-16C 戰隼|AN/APG-68(V)9|D|100|60|2|AN/ALR-56M|m||60|60|||1|1
-F-16V 毒蛇|AN/APG-83|A|140|60|2|AN/ALR-56M|m||60|60|||1|1
-F/A-18C 大黃蜂|AN/APG-73|D|110|70|2|AN/ALR-67(V)2|m||60|60|||1|1
-F/A-18E 超級大黃蜂|AN/APG-79|A|160|60|2|AN/ALR-67(V)3|m||60|60|||1|1
+F-15E 攻擊鷹|AN/APG-70|D|140|60|2|AN/ALR-56C|m||60|120||LANTIRN／Sniper~3|1|1
+F-15EX 鷹II|AN/APG-82(V)1|A|180|60|2|AN/ALQ-250 EPAWSS|m||120|120||AN/AAQ-33 Sniper~3|1|1
+F-16C 戰隼|AN/APG-68(V)9|D|100|60|2|AN/ALR-56M|m||60|60||Litening／Sniper~3|1|1
+F-16V 毒蛇|AN/APG-83|A|140|60|2|AN/ALR-56M|m||60|60||AN/AAQ-33 Sniper~3|1|1
+F/A-18C 大黃蜂|AN/APG-73|D|110|70|2|AN/ALR-67(V)2|m||60|60||AN/ASQ-228 ATFLIR~3|1|1
+F/A-18E 超級大黃蜂|AN/APG-79|A|160|60|2|AN/ALR-67(V)3|m||60|60||AN/ASQ-228 ATFLIR~3|1|1
 EA-18G 咆哮者|AN/APG-79|A|160|60|2|AN/ALQ-218|m||60|60|||1|1
-A-10C 雷霆II||-|0|0|0|AN/ALR-69|m|AN/AAR-47|240|240|||1|1
-AV-8B 海獵鷹II|AN/APG-65（Plus 型）|D|90|60|2|AN/ALR-67|m||60|60|||1|1
+A-10C 雷霆II||-|0|0|0|AN/ALR-69|m|AN/AAR-47|240|240||Litening／Sniper~3|1|1
+AV-8B 海獵鷹II|AN/APG-65（Plus 型）|D|90|60|2|AN/ALR-67|m||60|60||AN/AAQ-28 Litening~3|1|1
 Su-25 蛙足||-|0|0|0|SPO-15|b||128|128|||1|1
 Su-25SM3||-|0|0|0|L-150 Pastel|m|L-370-2（紫外線）|128|128||SOLT-25~2|1|1
 Su-27S 側衛|N001|D|100|60|0|SPO-15|b||48|48|||1|1
 Su-27SM|N001VE|D|100|60|2|L-150 Pastel|m||48|48|||1|1
 Su-30SM|N011M Bars-R|D|140|70|2|L-150 Pastel|m||48|48|||1|1
-Su-30MKI|N011M Bars|D|140|70|2|Tarang|m||48|48|||1|1
+Su-30MKI|N011M Bars|D|140|70|2|Tarang|m||48|48||Litening III~3|1|1
 Su-30MKK|N001VE|D|100|60|2|L-150 Pastel|m||48|48|||1|1
 Su-35S 超側衛|N035 Irbis-E|D|200|120|2|L-150 Pastel|m|OAR|48|48|||1|1
 MiG-29A 支點|N019|D|70|67|0|SPO-15|b||30|30|||1|1
 MiG-29SMT|Zhuk-ME|D|100|85|2|L-150 Pastel|m||50|50|||1|1
-MiG-35|Zhuk-M|D|120|85|2|L-150 Pastel|m|SOAR|50|50||OLS-K~2|1|1
-EF-2000 颱風 T1|Captor-M|D|140|70|2|DASS|m||32|160|||1|1
-Typhoon FGR4（T3）|Captor-M|D|150|70|2|DASS|m|DASS MAW|32|160|||1|1
-Typhoon T4|Captor-E|A|180|100|2|DASS|m|DASS MAW|32|160|||1|1
-JAS39C 獅鷲|PS-05/A|D|100|60|2|EWS-39|m||60|160|||1|1
-JAS39E 獅鷲|Raven ES-05|A|140|100|2|Arexis|m|MAW|60|160|||1|1
+MiG-35|Zhuk-M|D|120|85|2|L-150 Pastel|m|SOAR|50|50||OLS-K／T220~3|1|1
+EF-2000 颱風 T1|Captor-M|D|140|70|2|DASS|m||32|160||Litening III~3|1|1
+Typhoon FGR4（T3）|Captor-M|D|150|70|2|DASS|m|DASS MAW|32|160||Litening III／V~3|1|1
+Typhoon T4|Captor-E|A|180|100|2|DASS|m|DASS MAW|32|160||Litening V~3|1|1
+JAS39C 獅鷲|PS-05/A|D|100|60|2|EWS-39|m||60|160||Litening III~3|1|1
+JAS39E 獅鷲|Raven ES-05|A|140|100|2|Arexis|m|MAW|60|160||Litening~3|1|1
 J35 龍式（瑞典）|PS-01/A|P|40|55|0||0||0|0|||0|0
-Rafale C 飆風|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64|||1|1
-Rafale M|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64|||1|1
-Rafale B|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64|||1|1
+Rafale C 飆風|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64||TALIOS~3|1|1
+Rafale M|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64||TALIOS~3|1|1
+Rafale B|RBE2-AA|A|160|60|2|SPECTRA|m|DDM-NG|64|64||Damocles／TALIOS~3|1|1
 Mirage 2000C|RDI|D|100|60|0|Serval|m||16|112|||1|1
 Mirage 2000-5|RDY|D|130|60|0|ICMS 2000|m||32|112|||1|1
-Mirage 2000D|Antilope 5|G|0|60|1|Serval|m|SAMIR DDM|64|112|||1|1
-M346FA|Grifo-M346|D|60|60|2|DASS|m|DASS MAWS|60|60|||1|1
+Mirage 2000D|Antilope 5|G|0|60|1|Serval|m|SAMIR DDM|64|112||PDLCT-S／Damocles~3|1|1
+M346FA|Grifo-M346|D|60|60|2|DASS|m|DASS MAWS|60|60||Litening 5~3|1|1
 F-104G 星式|NASARR F15A|P|37|45|1||0||15|30|||0|0
 F-104S|R-21G|P|37|45|1||0||30|30|||0|0
 J-35A|主動相列|A|150|60|2|整合電戰系統|m|分布式孔徑|48|48||EOTS~3|1|1
 J-35 艦載型|主動相列|A|150|60|2|整合電戰系統|m|分布式孔徑|48|48||EOTS~3|1|1
 F-CK-1C 經國號|GD-53|D|80|60|2|機載 RWR|m||30|30|||1|1
-F-2A|J/APG-2|A|130|60|2|J/ASQ-2|m||60|60|||1|1
+F-2A|J/APG-2|A|130|60|2|J/ASQ-2|m||60|60||AN/AAQ-33 Sniper~3|1|1
 J-20 威龍|主動相列|A|200|60|2|整合電戰系統|m|分布式孔徑|48|48||EOTS~3|1|1
-J-10C|主動相列|A|140|60|2|機載 RWR|m|紫外線 MAWS|48|48|||1|1
-J-16|主動相列|A|170|60|2|機載 RWR|m|紫外線 MAWS|48|48|||1|1
-Su-57 重罪犯|N036 Belka|A|200|120|2|L-402|m|101KS-U|48|48|101KS-O 雷射~2||1|1
+J-10C|主動相列|A|140|60|2|機載 RWR|m|紫外線 MAWS|48|48||K/JDC-01A~3|1|1
+J-16|主動相列|A|170|60|2|機載 RWR|m|紫外線 MAWS|48|48||YINGS-III~3|1|1
+Su-57 重罪犯|N036 Belka|A|200|120|2|L-402|m|101KS-U|48|48|101KS-O 雷射~2|101KS-N~3|1|1
 Su-34 後衛|Sh-141|D|120|60|2|L-150 Pastel|m||64|64||Platan 電視／雷射~2~TV|1|1
 MiG-31BM 捕狐犬|Zaslon-M|D|200|70|1|SPO-15LM|b||24|24|||0|0
-KF-21 獵鷹|APY-016K|A|150|60|2|整合電戰系統|m||60|60|||1|1
-Tejas Mk1A|EL/M-2052|A|110|60|2|機載 RWR|m||30|30|||1|1
-B-52H 轟炸機|AN/APQ-166|G|0|60|1|AN/ALR-20A／46|m|AN/ALQ-153（機尾）|192|240|||0|1
-B-52H 同溫層堡壘|AN/APQ-166|G|0|60|1|AN/ALR-20A／46|m|AN/ALQ-153（機尾）|192|240|||0|1
+KF-21 獵鷹|APY-016K|A|150|60|2|整合電戰系統|m||60|60||韓華 EO TGP~3|1|1
+Tejas Mk1A|EL/M-2052|A|110|60|2|機載 RWR|m||30|30||Litening~3|1|1
+B-52H 轟炸機|AN/APQ-166|G|0|60|1|AN/ALR-20A／46|m|AN/ALQ-153（機尾）|192|240||Litening／Sniper~3|0|1
+B-52H 同溫層堡壘|AN/APQ-166|G|0|60|1|AN/ALR-20A／46|m|AN/ALQ-153（機尾）|192|240||Litening／Sniper~3|0|1
 Tu-95MS 轟炸機|Obzor-MS|G|0|60|1|SPO-15|b|Mak-UT|96|96|||0|1
 Tu-95MS 熊式|Obzor-MS|G|0|60|1|SPO-15|b|Mak-UT|96|96|||0|1
 AH-64E 阿帕契|AN/APG-78 長弓|G|8|90|2|AN/APR-39|m|AN/AAR-57|60|30||AN/ASQ-170 M-TADS~3|1|0
@@ -3149,7 +3092,7 @@ F-86F（中華民國空軍）|AN/APG-30|R|3|0|0||0||0|0|||0|0
 F-100A（中華民國空軍）|AN/APG-30A|R|3|0|0||0||0|0|||0|0
 F-86F 旭光|AN/APG-30|R|3|0|0||0||0|0|||0|0
 F-86F（韓國空軍）|AN/APG-30|R|3|0|0||0||0|0|||0|0
-F-4E 幽靈II|AN/APQ-120|P|60|60|1|AN/ALR-46|m||30|60|||0|1
+F-4E 幽靈II|AN/APQ-120|P|60|60|1|AN/ALR-46|m||30|60||AN/AVQ-23 Pave Spike~2~TV|0|1
 F-5E 虎II|AN/APQ-159|P|35|45|0|AN/ALR-46|m||15|30|||0|0
 F-8E 十字軍|AN/APQ-94|P|45|45|0|AN/APR-25|s||30|30|||0|0
 F-105D 雷公|R-14A NASARR|P|40|45|1|AN/APR-25|s||0|0|||0|1
@@ -3169,7 +3112,7 @@ Q-5 強五||-|0|0|0|930 型|q||0|0|||0|0
 F-5E（中華民國空軍）|AN/APQ-159|P|35|45|0|AN/ALR-46|m||15|30|||0|0
 F-104G（中華民國空軍）|NASARR F15A|P|37|45|1||0||0|0|||0|0
 F-4EJ 幽靈II|AN/APQ-120|P|60|60|0|J/APR-2|s||0|0|||0|0
-F-4D 幽靈II（韓國）|AN/APQ-109|P|55|60|1|AN/APR-36|s||30|60|||0|1
+F-4D 幽靈II（韓國）|AN/APQ-109|P|55|60|1|AN/APR-36|s||30|60||AN/AVQ-26 Pave Tack~2|0|1
 MiG-21FL（印度）|R-2L|P|20|30|0||0||0|0|||0|0
 HF-24 風神||-|0|0|0||0||0|0|||0|0`;
 const AV=new Map(AVT.split('\n').map(l=>{const q=l.split('|'),[jn,jl]=(q[11]||'').split('~'),[tn,tz,tv]=(q[12]||'').split('~');return[q[0],{rn:q[1],t:q[2],km:+q[3],az:+q[4],gm:+q[5],wn:q[6],st:q[7]=='0'?'':q[7],mw:q[8],fl:+q[9],cf:+q[10],jn,jl:+jl||0,tn,tz:+tz||0,tv:!!tv,ci:+q[13],cr:+q[14]}]})),AV0={rn:'',t:'-',km:0,az:0,gm:0,wn:'',st:'',mw:'',fl:30,cf:30,jn:'',jl:0,tn:'',tz:0,ci:1,cr:0};
@@ -3184,7 +3127,7 @@ if(u.air)return r.d<a.km*1000*jamK(u)*(S[u.d.s]&&S[u.d.s][2]=='f'?.3:1)*(big_(u.
 return a.gm>1?r.d<(P.heli?12000:bigG(u)?80000:50000):bigG(u)&&r.d<60000}
 /* ---- 是否掌握目標：雷達、目視、光電吊艙、RWR 或預先輸入的座標 ---- */
 function detQ(u){if(u.team!=1)return true;const d=u.o.position.distanceTo(P.o.position),a=avP(),w=P.w&&P.w[weap];
-if(d<(u.air?big_(u.d)?14000:9000:bigG(u)?15000:7000))return true;if(!u.air&&w&&W[w.n]&&W[w.n].cr)return true;if(!u.air&&a.tz&&d<(P.heli?10:a.tr||25)*1000&&!(P.dm&&P.dm.radar<=0))return true;
+if(d<(u.air?big_(u.d)?14000:9000:bigG(u)?15000:7000))return true;if(!u.air&&w&&W[w.n]&&W[w.n].cr)return true;if(!u.air&&a.tz&&d<(P.heli?10000:25000)&&!(P.dm&&P.dm.radar<=0))return true;
 if(u.kind=='sam'&&a.st=='m'&&d<20000)return true;return seen(u)}
 let dtN=0;before('step','航電配備',dt=>{dtN+=dt});function det(u){const n=dtN;if(u.dT!=null&&n-u.dT<.14&&n>=u.dT&&u.dW==weap&&u.dP==P)return u.dV;u.dT=n;u.dW=weap;u.dP=P;return u.dV=detQ(u)}
 around('inRange','航電配備',(next,w,u)=>next(w,u)&&det(u));
@@ -3236,22 +3179,21 @@ if(A.mw&&bk)for(const m of Mi)if(m.t=='ir')put(rel(m.o.position).az,'IR','#ff5a4
 after('hud','航電配備',()=>{if(!on||!P||WCM||P.gnd||NET.on&&P.dead)return;let b=null,bd=1e9;for(const u of U){if(u.team!=1||u.hp<=0||u.bi!=null)continue;if(det(u)){b=null;return}const d=u.o.position.distanceTo(P.o.position);if(d<bd){bd=d;b=u}}if(!b)return;const l=b.o.position.clone().sub(P.o.position),h=(Math.atan2(-l.x,l.z)*57.2958+360)%360,s=scr(b.o.position),t=[`${b.air?'管制通報：敵機':'任務區'} ${(bd/1000).toFixed(1)}km`,`方位 ${String(h|0).padStart(3,'0')}°`];H.strokeStyle=H.fillStyle='#7fd0ff';H.lineWidth=1.6;const[x,y]=s||[WW/2,HH*.3];if(s){H.beginPath();H.moveTo(x,y-9);H.lineTo(x+9,y);H.lineTo(x,y+9);H.lineTo(x-9,y);H.closePath();H.stroke()}place(t,x,Math.max(y,LY.wn+12),14,12,'#7fd0ff')});
 
 /* ---- 按鍵 ---- */
-const noTg=()=>tgaOf(P.d)?'沒有掛載瞄準吊艙，可在選單的掛點加裝':'此機型沒有瞄準吊艙';
 let ccP=false;around('press','航電配備',(next,c)=>{if(!on)return;const a=avP();
 if(c=='keyx'){if(!a.cr)return say(a.ci?'此機型沒有 CCRP，只有 CCIP':'此機型沒有投彈電腦，使用固定瞄準環');next(c);if(a.ci)ccP=ccrp;return say(ccrp?'炸彈模式：CCRP':a.ci?'炸彈模式：CCIP':'炸彈模式：固定瞄準環')}
-if(c=='keyp'){if(!a.tz)return say(noTg());next(c);if(pod)say('光電瞄準：'+a.tn);return}
-if(c=='keyz'){if(!a.tz)return say(noTg());next(c);if(zoom>=a.tz)zoom=0;return}
+if(c=='keyp'){if(!a.tz)return say('此機型沒有瞄準吊艙');next(c);if(pod)say('光電瞄準：'+a.tn);return}
+if(c=='keyz'){if(!a.tz)return say('此機型沒有瞄準吊艙');next(c);if(zoom>=a.tz)zoom=0;return}
 if(c=='keyb'&&!a.az)return say(a.t=='R'?'此機型只有測距雷達':'此機型沒有雷達');
 if(c=='keyc'&&!(P.fl>0||P.cf>0))return say(cmTx(P));next(c)});
 after('go','航電配備',()=>{if(!on||!P)return;const a=avP();P.lt_=0;zoom=0;if(!a.tz)pod=false;ccrp=!!a.cr&&(!a.ci||ccP)});
 document.head.insertAdjacentHTML('beforeend','<style>html button.off{opacity:.32}#avp{font-size:13px;line-height:1.65;color:#a9c4cf;margin:4px 0 8px}#avp b{color:#d6e8ee;font-weight:600}</style>');
-let avK='';after('hud','航電按鍵',()=>{if(!on||!P)return;const a=avP(),k=P.d.name+(P.fl+P.cf>0)+a.tz;if(k==avK)return;avK=k;const F=(c,v)=>document.querySelectorAll(`[data-q=${c}],[data-t=${c}],[data-k=${c}]`).forEach(e=>e.classList.toggle('off',v));F('keyx',!a.cr);F('keyp',!a.tz);F('keyz',!a.tz);F('keyb',!a.az);F('keyc',!(P.fl+P.cf>0))});
+let avK='';after('hud','航電按鍵',()=>{if(!on||!P)return;const a=avP(),k=P.d.name+(P.fl+P.cf>0);if(k==avK)return;avK=k;const F=(c,v)=>document.querySelectorAll(`[data-q=${c}],[data-t=${c}],[data-k=${c}]`).forEach(e=>e.classList.toggle('off',v));F('keyx',!a.cr);F('keyp',!a.tz);F('keyz',!a.tz);F('keyb',!a.az);F('keyc',!(P.fl+P.cf>0))});
 
 /* ---- 選單說明 ---- */
 $('bio').insertAdjacentHTML('afterend','<p id=avp></p>');
 const RTN={A:'主動相列，可下視',D:'脈衝都卜勒，可下視',P:'單脈衝，無下視能力',G:'對地為主'},WTN={m:'可辨識型號',s:'只顯示方位線',b:'燈盤',q:'四象限警告燈',t:'只警告後方'};
 function avText(d){const a=avOf(d),o=[];o.push(['雷達',a.t=='-'?'無':a.t=='R'?`${a.rn}（只測機炮距離）`:`${a.rn}（${RTN[a.t]}${a.km?`，約 ${a.km}km`:''}，${a.gm==2?'可搜索車輛':a.gm?'地圖模式，只見大型目標':'無對地模式'}）`]);o.push(['RWR',a.st?`${a.wn}（${WTN[a.st]}）`:'無']);
-o.push(['紅外線反制',[a.fl||a.cf?`熱焰彈 ${a.fl}、箔條 ${a.cf}`:'無干擾彈',a.mw?`飛彈逼近警告 ${a.mw}`:'無飛彈逼近警告',a.jn].filter(Boolean).join('，')]);{const p=st_.find(n=>TGD[n]),g=tgaOf(d);o.push(['光電瞄準',p&&g?`${TGD[p].nm}（吊艙）`:a.tn?`${a.tn}（內建）`:g?`未掛載吊艙，可選 ${g[1].split(' ').join('、')}`:'無'])}o.push(['投彈瞄準',a.ci&&a.cr?'CCIP、CCRP':a.ci?'CCIP':a.cr?'CCRP（自動投放）、固定瞄準環':'固定瞄準環']);return o}
+o.push(['紅外線反制',[a.fl||a.cf?`熱焰彈 ${a.fl}、箔條 ${a.cf}`:'無干擾彈',a.mw?`飛彈逼近警告 ${a.mw}`:'無飛彈逼近警告',a.jn].filter(Boolean).join('，')]);o.push(['光電瞄準',a.tn||'無']);o.push(['投彈瞄準',a.ci&&a.cr?'CCIP、CCRP':a.ci?'CCIP':a.cr?'CCRP（自動投放）、固定瞄準環':'固定瞄準環']);return o}
 after('show','航電配備',()=>{const d=DB[$('ac').value],e=$('avp');if(!d||!e)return;e.textContent='';avText(d).forEach(([a,b],i)=>{if(i)e.append(document.createElement('br'));const t=document.createElement('b');t.textContent=a+'：';e.append(t,b)})});
 /* 沒有對空雷達就不能掛雷達導引飛彈 */
 for(const d of DB){const a=avOf(d),p=d.pool2||POOL[d.s];if(d.heli||!p||airR(a))continue;const l=p.split(' ').filter(n=>!W[n]||W[n].t!='rad').join(' ');if(l!=p.trim())d.pool2=l}

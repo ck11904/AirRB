@@ -5979,11 +5979,26 @@ const f=()=>{const t=performance.now();n++;mx=Math.max(mx,t-l);l=t;if(t-t0>2000)
 /* ===== MITL 導引頭熱像 HUD（最後掛載，確保覆蓋所有戰機 HUD 層） ===== */
 document.body.insertAdjacentHTML('beforeend','<button id=mitlPol type=button style="display:none;position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:8;padding:6px 10px;border:1px solid #9ff5c8aa;border-radius:8px;background:#07181ecc;color:#e8f7ee;font:600 12px/1 monospace;touch-action:none">WHOT/BHOT</button>');
 $('mitlPol').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(on&&mitlSeeker&&syncActiveMitl()){mitlInv=!mitlInv;say('導引頭熱像：'+(mitlInv?'黑熱 BHOT':'白熱 WHOT'))}};
+/* 導引頭畫面中的目標標記：與一般 HUD 相同的偵測規則（雷達等已掌握的目標）；方框為敵方、菱形為友方，目前鎖定的目標另標名稱與「飛彈到目標」的距離 */
+function mitlMarks(mp,sh){
+  const cE=mitlInv?'#006b2d':'#7dffa0',cT=mitlInv?'#b3260e':'#ffd35a',cF=mitlInv?'#0a4f9e':'#7fd0ff';
+  H.save();H.shadowColor=sh;H.shadowBlur=3;H.font='bold 13px system-ui';
+  for(const u of U){
+    if(u==P||u.hp<=0||u.base||u!=tgt&&!det(u))continue;
+    const d=u.o.position.distanceTo(mp);if(u.bi!=null&&u!=tgt&&d>12000)continue;
+    const s=scr(u.o.position);if(!s)continue;
+    const[x,y]=s,T=u==tgt;H.strokeStyle=H.fillStyle=T?cT:u.team==0?cF:cE;H.lineWidth=T?2.2:1.6;
+    if(u.team==0&&!T){H.beginPath();H.moveTo(x,y-10);H.lineTo(x+10,y);H.lineTo(x,y+10);H.lineTo(x-10,y);H.closePath();H.stroke();continue}
+    H.strokeRect(x-9,y-9,18,18);
+    if(T){const r=x>WW-150,q=r?x-14:x+14,l=r?'right':'left';txt(u.name,q,y-29,l);txt(`${(d/1000).toFixed(1)} km`,q,y-14,l)}
+  }
+  H.restore();
+}
 around('hud','MITL導引頭',next=>{next();const cEl=$('c'),pB=$('mitlPol');if(!on||!P||!mitlSeeker){if(cEl&&cEl.style.filter)cEl.style.filter='';if(pB)pB.style.display='none';return}const m=syncActiveMitl();if(!m){mitlSeekerOff();return}
 const fl='grayscale(1) brightness(.9) contrast(1.45)'+(mitlInv?' invert(1)':'');if(cEl&&cEl.style.filter!==fl)cEl.style.filter=fl;
 if(pB){pB.style.display='block';pB.textContent=mitlInv?'BHOT 黑熱':'WHOT 白熱'}
 const mp=m.o.position,cx=WW/2,cy=HH/2,fg=mitlInv?'#111':'#e8f7ee',sh=mitlInv?'#fff':'#000';
-H.clearRect(0,0,WW,HH);H.save();H.strokeStyle=H.fillStyle=fg;H.shadowColor=sh;H.shadowBlur=2;H.lineWidth=1.6;
+H.clearRect(0,0,WW,HH);mitlMarks(mp,sh);H.save();H.strokeStyle=H.fillStyle=fg;H.shadowColor=sh;H.shadowBlur=2;H.lineWidth=1.6;
 H.beginPath();H.moveTo(cx-48,cy);H.lineTo(cx-12,cy);H.moveTo(cx+12,cy);H.lineTo(cx+48,cy);H.moveTo(cx,cy-48);H.lineTo(cx,cy-12);H.moveTo(cx,cy+12);H.lineTo(cx,cy+48);H.stroke();
 H.strokeRect(cx-90,cy-90,180,180);
 const mX=Math.max(24,WW*.12),mY=Math.max(24,HH*.12),L=26;H.beginPath();

@@ -308,8 +308,10 @@ function custom(){const o={};const D_=DB[$('ac').value];st_.forEach(n=>n&&(o[n]=
 /* 掛載分類：依類型與用途 */
 const LCAT=['空對空｜紅外線短程（近距纏鬥）','空對空｜雷達中遠程（視距外）','空對地｜反戰車飛彈（戰車、車輛）','空對地｜通用飛彈（車輛、設施、船艦）','空對地｜反輻射飛彈（防空雷達）','空對地｜巡弋飛彈（遠處固定設施）','炸彈｜制導炸彈（精準打擊）','炸彈｜一般炸彈（設施、大範圍）','炸彈｜集束炸彈（車隊、集結目標）','炸彈｜燃燒彈（輕型目標）','核武','火箭｜無導引（面積壓制）','火箭｜雷射導引（輕型車輛）','輔助｜瞄準吊艙','輔助｜電戰干擾','輔助｜副油箱'],ATGM_=new Set('AGM-114 AGM-179 AGM-114M-MITL AGM-114K-MITL Vikhr Ataka PARS-3 Spike HJ-10 L-UMTAS X-BPLA Almas Brimstone'.split(' '));
 function ldCat(n){const w=W[n]||{},t=w.t;if(NUK[n])return 10;return t=='ir'?0:t=='rad'?1:n=='Cirit'?12:t=='agm'||t=='mitl'?ATGM_.has(n)?2:w.cr?5:3:t=='arm'?4:t=='bomb'?INC[n]?9:CLU[n]?8:w.r?6:7:t=='rkt'?11:t=='tgp'?13:t=='ecm'?14:15}
+/* 選單中附上俗名，方便尋找 */
+const WNM={'GBU-31':'GBU-31 JDAM','GBU-32':'GBU-32 JDAM','GBU-38':'GBU-38 JDAM','AGM-154':'AGM-154 JSOW','SPICE-250':'SPICE 250'};
 let show=function(){clear();const id=+$('ac').value,d=DB[id];if(id!=stId){stId=id;st_=[];d.w.split(' ').forEach(s=>{const[n,c]=s.split('*');for(let i=0;i<Math.ceil(c/pn_(n,d.s,d));i++)st_.push(n)});while(st_.length<PAIRS[d.s])st_.push('');st_=ldOne(ldGet(d,st_));
-$('info').textContent='自訂掛載（每列為左右一對掛點）';const lo=$('lo');lo.innerHTML='';st_.forEach((cur,i)=>{const s=document.createElement('select');s.setAttribute('aria-label','掛點'+(i+1));s.append(new Option(`掛點 ${i+1}：空`,''));const G_=new Map();POOL[d.s].split(' ').filter(Boolean).forEach(n=>{const k=ldCat(n);if(!G_.has(k))G_.set(k,[]);G_.get(k).push(new Option(`掛點 ${i+1}：${n} ×${n=='副油箱'?tkCnt(d,[...st_.filter((_,j)=>j!=i),n]):pn_(n,d.s)}`,n))});LCAT.forEach((t,k)=>{const l=G_.get(k);if(!l)return;const g=document.createElement('optgroup');g.label=t;l.forEach(o=>g.append(o));s.append(g)});s.value=cur;s.onchange=()=>{if(s.value=='副油箱')st_.forEach((n,j)=>{if(n==s.value)st_[j]=''});const old=st_.slice();st_[i]=s.value;st_=ldOne(st_,i);const off=old.filter((n,j)=>n&&j!=i&&!st_[j]);ldPut();if(off.length)ldM=`${s.value} 只能掛一組，已取下 ${off.join('、')}`;ldK=i;show()};lo.append(s)})}ldBar();
+$('info').textContent='自訂掛載（每列為左右一對掛點）';const lo=$('lo');lo.innerHTML='';st_.forEach((cur,i)=>{const s=document.createElement('select');s.setAttribute('aria-label','掛點'+(i+1));s.append(new Option(`掛點 ${i+1}：空`,''));const G_=new Map();POOL[d.s].split(' ').filter(Boolean).forEach(n=>{const k=ldCat(n);if(!G_.has(k))G_.set(k,[]);G_.get(k).push(new Option(`掛點 ${i+1}：${WNM[n]||n} ×${n=='副油箱'?tkCnt(d,[...st_.filter((_,j)=>j!=i),n]):pn_(n,d.s)}`,n))});LCAT.forEach((t,k)=>{const l=G_.get(k);if(!l)return;const g=document.createElement('optgroup');g.label=t;l.forEach(o=>g.append(o));s.append(g)});s.value=cur;s.onchange=()=>{if(s.value=='副油箱')st_.forEach((n,j)=>{if(n==s.value)st_[j]=''});const old=st_.slice();st_[i]=s.value;st_=ldOne(st_,i);const off=old.filter((n,j)=>n&&j!=i&&!st_[j]);ldPut();if(off.length)ldM=`${s.value} 只能掛一組，已取下 ${off.join('、')}`;ldK=i;show()};lo.append(s)})}ldBar();
 preview=jet(d.s,d.n=='俄羅斯／蘇聯'?0x6f8fa8:0x8b959d);stores(preview,d.s);preview.position.set(0,2500,0);sc.add(preview)};
 const start0=start;$('go').onclick=()=>{start0();P.w=custom();stores(P.o,P.d.s);const ms=+$('ms').value;weap=Math.max(0,P.w.findIndex(w=>ms>1?!['ir','rad'].includes(w.t):w.t==(ms?'rad':'ir')));tgt=null;hb.style.display='block'};
 launch=flow('launch',launch);/* 掛載的消失與發射位置見「掛架」模組 */
@@ -1110,8 +1112,12 @@ function shellStep(p,v,k,dt){const s=v.length(),d=k*Math.exp(-p.y/9000)*s*dt;v.m
 let gunDir=()=>fwd(P);/* 砲塔見「直升機細部」 */
 function gunPoint(){const g=P.gn;if(!g)return null;const p=P.heli&&P.o.userData.tur?tuW(P):P.o.position.clone(),v=gunDir(g).multiplyScalar(g[3]).add(P.vel||fwd(P).multiplyScalar(P.v)),k=DRG[g[1]],dt=.012;for(let i=1;i<1100;i++){shellStep(p,v,k,dt);if(p.y<=ht(p.x,p.z))return{p,t:i*dt}}return null}
 const RK={'Hydra-70':[640,1.1,.00020],'S-8':[830,.7,.00021],'S-13':[620,.9,.00012],Cirit:[640,1.1,.0002]};
-function rkMove(m,dt){const r=RK[m.n]||RK['Hydra-70'];if(m.age==null){m.age=0;m.life=30;m.dir=fwd(m.from).add(V(rnd(-.002,.002),rnd(-.002,.002),rnd(-.002,.002)));m.vel=(m.from.vel||fwd(m.from).multiplyScalar(m.from.v)).clone()}for(let n=0;n<2;n++){const h=dt/2;if(m.age<r[1])m.vel.addScaledVector(m.dir,r[0]*h);m.age+=h;shellStep(m.o.position,m.vel,r[2],h)}m.o.lookAt(m.o.position.clone().add(m.vel))}
-function rkPoint(n){const r=RK[n]||RK['Hydra-70'],p=P.o.position.clone().add(V(0,-1,0).applyQuaternion(P.o.quaternion)),f=fwd(P),v=(P.vel||f.clone().multiplyScalar(P.v)).clone(),dt=.025;for(let i=1;i<1200;i++){if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);shellStep(p,v,r[2],dt);if(p.y<=ht(p.x,p.z))return{p,t:i*dt}}return null}
+/* 直升機發射的火箭：降低空氣阻力並延長飛行時間，使 CCIP 有效距離達 15 公里（遊戲值，非實際性能）；戰機火箭維持原本彈道 */
+const HRK={r:15000,k:.00004,t:60},rkOf=(n,h)=>{const r=RK[n]||RK['Hydra-70'];return h?[r[0],r[1],HRK.k]:r};
+function rkMove(m,dt){const H_=!!m.from.heli,r=rkOf(m.n,H_);if(m.age==null){m.age=0;m.life=H_?HRK.t:30;m.dir=fwd(m.from).add(V(rnd(-.002,.002),rnd(-.002,.002),rnd(-.002,.002)));m.vel=(m.from.vel||fwd(m.from).multiplyScalar(m.from.v)).clone()}for(let n=0;n<2;n++){const h=dt/2,b=Math.min(h,r[1]-m.age);/* 燃燒時間精確到不足一格的部分，落點才不受幀率影響 */if(b>1e-6)m.vel.addScaledVector(m.dir,r[0]*b);m.age+=h;shellStep(m.o.position,m.vel,r[2],h)}m.o.lookAt(m.o.position.clone().add(m.vel))}
+function rkPoint(n){const H_=!!P.heli,r=rkOf(n,H_),N_=H_?HRK.t/.025:1200,p=P.o.position.clone().add(V(0,-1,0).applyQuaternion(P.o.quaternion)),f=fwd(P),v=(P.vel||f.clone().multiplyScalar(P.v)).clone(),dt=.025;for(let i=1,j=0;i<N_;i++){if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);shellStep(p,v,r[2],dt);if(i<j)continue;const g=ht(p.x,p.z);if(p.y<=g)return{p,t:i*dt};if(H_)j=i+rkSkip(p.y-g,v,dt)}return null}
+/* 離地還很高時略過幾格地形檢查（以坡度 2 為上限估算，不會漏掉山頭） */
+const rkSkip=(c,v,dt)=>Math.min(8,Math.floor(c/(v.length()*dt*2.3)));
 function aimMark(s,name,eff,c){if(!s)return;const q=s.p.clone().project(cam);if(q.z>=1)return;const d=s.p.distanceTo(P.o.position),ok=d<=eff,off=Math.abs(q.x)>.9||Math.abs(q.y)>.82,x=(cl(q.x,-.9,.9)+1)*WW/2,y=(1-cl(q.y,-.82,.82))*HH/2;H.strokeStyle=H.fillStyle=ok?c:'#c8d0d4';H.lineWidth=1.6;SY.push([x-15,y-15,x+15,y+15]);ring(x,y,14);H.beginPath();H.arc(x,y,14,-1.5708,-1.5708+6.2832*cl(1-d/(eff*2),0,1));H.lineWidth=3.5;H.stroke();H.lineWidth=1.6;ring(x,y,1.6);
 const n=scr(P.o.position.clone().addScaledVector(fwd(P),900));if(n){H.setLineDash([5,5]);H.beginPath();H.moveTo(n[0],n[1]);H.lineTo(x,y);H.stroke();H.setLineDash([])}
 lab([`${name} ${d>=1000?(d/1000).toFixed(2)+' km':(d|0)+' m'}`,`${s.t.toFixed(1)}s｜${off?'視野外':ok?'射程內':'超出射程'}`+(MOB?'':`｜高差 ${(P.o.position.y-s.p.y)|0}m`)],x,y,18)}
@@ -1121,11 +1127,11 @@ const wrapAng=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* 模擬指定偏航與俯仰角下，火箭飛至目標水平距離 D 時的側向誤差 lat 與高度誤差 dy */
 function rkCross(n,yaw,pitch,p0,v0,tp,uHx,uHz,D){
-  const r=RK[n]||RK['Hydra-70'],dt=.025;
+  const r=rkOf(n,true),dt=.025;
   const cp=Math.cos(pitch),f=V(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
   const p=p0.clone(),v=v0.clone();
   let sp=0,yp=p.y,lp=(p.x-tp.x)*uHz-(p.z-tp.z)*uHx;
-  for(let i=1;i<1200;i++){
+  for(let i=1;i<HRK.t/dt;i++){
     if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);
     shellStep(p,v,r[2],dt);
     const s=(p.x-p0.x)*uHx+(p.z-p0.z)*uHz;
@@ -1134,7 +1140,7 @@ function rkCross(n,yaw,pitch,p0,v0,tp,uHx,uHz,D){
       const ds=s-sp,k=ds>1e-6?(D-sp)/ds:0;
       return{ok:true,lat:lp+(l-lp)*k,dy:(yp+(p.y-yp)*k)-tp.y,t:(i-1+k)*dt};
     }
-    if(p.y<Math.min(p0.y,tp.y)-800&&v.y<0)return{ok:false};
+    if(p.y<Math.min(p0.y,tp.y)-6000&&v.y<0)return{ok:false};
     sp=s;yp=p.y;lp=l;
   }
   return{ok:false};
@@ -1142,27 +1148,32 @@ function rkCross(n,yaw,pitch,p0,v0,tp,uHx,uHz,D){
 
 /* 檢查求解出的彈道在抵達目標前是否會撞上地形 */
 function rkBlocked(n,yaw,pitch,p0,v0,uHx,uHz,D){
-  const r=RK[n]||RK['Hydra-70'],dt=.025;
+  const r=rkOf(n,true),dt=.025;
   const cp=Math.cos(pitch),f=V(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
   const p=p0.clone(),v=v0.clone();
-  for(let i=1;i<1200;i++){
+  for(let i=1,j=0;i<HRK.t/dt;i++){
     if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);
     shellStep(p,v,r[2],dt);
     const s=(p.x-p0.x)*uHx+(p.z-p0.z)*uHz;
     if(s>=D-25)return false;
-    if(p.y<=ht(p.x,p.z))return true;
+    if(i<j)continue;
+    const g=ht(p.x,p.z);if(p.y<=g)return true;
+    j=i+rkSkip(p.y-g,v,dt);
   }
   return false;
 }
 
 /* 以數值微分（牛頓法）反解使 CCIP 落點位於目標 tp 的機鼻朝向與仰角 */
-function solveHeliRocketCCIP(n,tp){
+function solveHeliRocketCCIP(n,tp,g){
   const p0=P.o.position.clone().add(V(0,-1,0).applyQuaternion(P.o.quaternion));
   const v0=(P.vel||fwd(P).multiplyScalar(P.v)).clone();
   const dx=tp.x-p0.x,dz=tp.z-p0.z,D=Math.hypot(dx,dz);
   if(D<30)return{ok:false,why:'過近'};
   const uHx=dx/D,uHz=dz/D;
-  let yaw=Math.atan2(dx,dz),pitch=cl(Math.atan2(tp.y-p0.y,D),-.65,.55);
+  if(D>HRK.r)return{ok:false,why:'超出射程'};
+  /* 起始仰角：上次的解，或以無阻力拋物線估算 */
+  const r=rkOf(n,true),V0=r[0]*r[1];
+  let yaw=g?g.yaw:Math.atan2(dx,dz),pitch=g?g.pitch:cl(Math.atan2(tp.y-p0.y,D)+.62*Math.asin(Math.min(1,9.8*D/(V0*V0))),-.65,.55);
   const eps=.002;
   let res=null;
   for(let it=0;it<6;it++){
@@ -1186,6 +1197,16 @@ function solveHeliRocketCCIP(n,tp){
   return{ok:true,yaw,pitch,t:res.t};
 }
 
+/* 沿用上次的解當起點；遠距離時每 3 幀才重算一次，減輕手機負擔 */
+const hrS={n:'',u:null,s:null,c:0};
+function heliRocketSol(n){
+  const S_=hrS,tp=tgt.o.position,same=S_.n==n&&S_.u===tgt;
+  if(same&&S_.s&&S_.c-->0)return S_.s;
+  let s=solveHeliRocketCCIP(n,tp,same&&S_.s&&S_.s.ok?S_.s:null);
+  S_.n=n;S_.u=tgt;S_.s=s;S_.c=tp.distanceTo(P.o.position)>3000?2:0;
+  return s;
+}
+
 function heliRocketAim(w){
   const now=performance.now();
   if(!heliRktAuto||!on||help||(NET.on&&P.dead)||!P.heli||w.t!='rkt'||!tgt||tgt.air||tgt.hp<=0){
@@ -1193,7 +1214,7 @@ function heliRocketAim(w){
   }
   const active=!!(keys.keyw||keys.keys||keys.keya||keys.keyd||keys.keyq||keys.keye||Math.abs(joy[0])>.08||Math.abs(joy[1])>.08);
   if(active){heliRktActive=false;P._ccipAt=now;return '待命'}
-  const sol=solveHeliRocketCCIP(w.n,tgt.o.position);
+  const sol=heliRocketSol(w.n);
   if(!sol.ok){heliRktActive=false;P._ccipAt=now;return sol.why||'待命'}
   const q=P.o.quaternion,f=fwd(P);
   const curYaw=Math.atan2(f.x,f.z),curPitch=Math.asin(cl(f.y,-1,1));
@@ -1216,7 +1237,7 @@ function ccipAim(w,ag){heliRktActive=false;
   if(w.c&&w.t=='rkt'){
     const st=heliRktAuto&&P.heli&&tgt&&!tgt.air?heliRocketAim(w):'';
     const lb=st?`CCIP 火箭（${st}）`:(P.heli&&heliRktAuto?'CCIP 火箭（自瞄待命）':'CCIP 火箭');
-    aimMark(rkPoint(w.n),lb,4500,'#ffd35a');
+    aimMark(rkPoint(w.n),lb,P.heli?HRK.r:4500,'#ffd35a');
   }else if(P.heli&&turHud()){}
   else if(P.gn&&P.ga>0&&(keys.space||ag))aimMark(gunPoint(),'CCIP 機炮',EFR[P.gn[1]],'#ffffff');
 }
@@ -1586,7 +1607,7 @@ if(nose==1){const g=new THREE.CylinderGeometry(r*1.015,r*1.015,.05,28);g.rotateX
 const band=(z,mm,w=.05)=>{const g=new THREE.CylinderGeometry(r*1.012,r*1.012,w,28,1,true);g.rotateX(1.5708);mesh(g,mm,s,0,0,z)};if(!ex.includes('t')){band(b0-L*.09,MC.y);if(ex.includes('d'));else if(!ex.includes('l'))band(-L*.16,MC.b,.06);else band(b0-L*.13,MC.y,.03)}for(const z of[.22,.02,-.3])if(L>1.7)band(L*z,MC.d,.012);
 fs.forEach(([z],j)=>{if(mv===j)return;for(let i=0;i<4;i++){const g=finOne(q,j);g.position.z=z*L;g.rotation.z=i*1.5708+.7854;s.add(g)}});
 if(ex.includes('m'))for(const k of[-1,1]){const g=new THREE.BoxGeometry(.11,.1,1.75);mesh(g,m,s,k*.1,-.09,-.55);mesh(new THREE.BoxGeometry(.09,.08,.03),MT.blk,s,k*.1,-.09,.33)}if(ex.includes('j'))for(let i=0;i<4;i++){const a=i*1.5708,g=new THREE.CylinderGeometry(.075,.075,2.5,14);g.rotateX(1.5708);mesh(g,m,s,Math.cos(a)*(r+.06),Math.sin(a)*(r+.06),-.7);const k=new THREE.ConeGeometry(.075,.3,14);k.rotateX(1.5708);mesh(k,MC.d,s,Math.cos(a)*(r+.06),Math.sin(a)*(r+.06),.7)}
-if(ex.includes('d')&&!bare)dwKit(s,r).set(0);if(ex.includes('h')&&!bare)seKit(s,q).set(0);if(ex.includes('s')){const g=new THREE.BoxGeometry(.2,.035,1.2);mesh(g,MC.d,s,0,r+.01,0)}
+if(ex.includes('d')&&!bare)dwKit(s,r).set(0);if(ex.includes('h')&&!bare)seKit(s,q).set(0);if(ex.includes('w')&&!bare)swWing(s,...SWW[n]);if(ex.includes('s')){const g=new THREE.BoxGeometry(.2,.035,1.2);mesh(g,MC.d,s,0,r+.01,0)}
 const z=new THREE.CylinderGeometry(r*.62,r*.72,.05,20,1,true);z.rotateX(1.5708);if(!ex.includes('d'))mesh(z,MT.dk,s,0,0,-h-.02);if(bare)return s;const top=ex.includes('l')?.2:.15;mesh(new THREE.BoxGeometry(.07,top,Math.min(L*.5,1.5)),MC.g,s,0,r+top/2,0);mesh(new THREE.BoxGeometry(.13,.06,Math.min(L*.72,2.3)),MC.d,s,0,r+top,0);for(const e of[-.25,.25])mesh(new THREE.BoxGeometry(.16,.05,.06),MT.steel,s,0,r+top*.6,e);return s}
 munition=n=>{if(!MUC[n]){const g=munBuild(n);solidify(g,'m:'+n,{reach:.5});MUC[n]=g.children.filter(m=>m.isMesh).map(m=>[m.geometry,m.material])}const s=new THREE.Group();MUC[n].forEach(([g,m])=>{const o=mesh(g,m,s);o.castShadow=o.receiveShadow=true});return s};
 
@@ -3082,7 +3103,7 @@ byAll(g,L_)});
 
 /* ---- 轟炸機：翼下掛架加上內彈艙 ---- */
 const BMB={b52:{py:[[.2,.6]],cap:{big:6,small:12},bay:[1.02,-4.5,4.4,2.35],ring:8,rr:.8},tu95:{py:[[.15,.45],[.385,.5]],cap:{big:5,small:0},bay:[.82,.35,7.55,2.2],ring:6,rr:.62}};
-const isBig=n=>W[n].t=='agm'||n=='GBU-31';
+const isBig=n=>W[n].t=='agm'||n=='GBU-31'||n=='AGM-154';
 around('stores','轟炸機掛載',(next,g,key)=>{const B=BMB[key];if(!B||GLB['a:'+key])return next(g,key);curKey_=key;sClr(g);g.userData.rng=null;const s=FS[key],[L,sp]=S[key],h2=sp/2,skin=sOut(),cn=new Map(),lst=st_.filter(n=>n&&['agm','arm','bomb'].includes(W[n].t));for(const n of lst)cn.set(n,(cn.get(n)||0)+pn_(n,key));bmCap(key,cn);
 const big=[...cn].filter(([n])=>isBig(n)).sort((a,b)=>/* Tu-95 的 Kh-101／102 太粗太長，只能外掛，優先排到翼下 */key=='tu95'?mR(b[0])-mR(a[0])||mL(a[0])-mL(b[0]):mL(a[0])-mL(b[0])),sm=[...cn].filter(([n])=>!isBig(n)).sort((a,b)=>(NUK[b[0]]?1:0)-(NUK[a[0]]?1:0)),ex=[],inn=[];/* 每側的位置 */let room=B.cap.big;const nb=big.reduce((a,q)=>a+q[1],0);
 for(const[n,c]of big){const k=Math.min(room,Math.floor(c/2));for(let i=0;i<k;i++)ex.push(n);room-=k;if(c-k*2>0)inn.push([n,c-k*2])}
@@ -3772,6 +3793,30 @@ const poolAdd=(re,l)=>{for(const d of DB){if(!re.test(d.name)||!POOL[d.s])contin
 /* 歐洲 */[/^Hunter|^Meteor|^Mystère|^G\.91/,'凝固汽油罐'],[/^F-4F/,'BL755'],[/^F-104G 星式/,'BL755'],[/^F-104S/,'Mk-20'],[/^Mirage F1C|^Mirage 2000C|^Mirage 2000D/,'BLG-66'],[/^JAS39C/,'BK90'],/* 巡弋飛彈 */[/^F-15E 攻|^F-16C 戰|^F\/A-18E/,'AGM-158']].forEach(([r,l])=>poolAdd(r,l));poolAdd(poolSE,SEN);
 /* 對地為主的機型預設就帶一些 */
 {const L={/* 匿蹤機預設全部內掛 */'F-35A 閃電II':'AIM-120D*2 GBU-31*2','F-35B 閃電II':'AIM-120D*2 GBU-12*2','F-35C 閃電II':'AIM-120D*4','F-22A 猛禽':'AIM-9X*2 AIM-120D*6','J-35A':'PL-15*2 LS-6*2','J-35 艦載型':'PL-15*6','Su-57 重罪犯':'R-74M*2 R-77-1*4','A-10C 雷霆II':'AIM-9M*2 AGM-65*6 CBU-87*4 CBU-97*4 Hydra-70*38','AV-8B 海獵鷹II':'AIM-9M*2 AGM-65*2 Mk-77*4 Mk-20*4','Su-25 蛙足':'R-60*2 Kh-25*2 ZB-500*2 RBK-250*4 S-8*40','F-105D 雷公':'AIM-9B*2 M117*6 BLU-27*4 CBU-24*4 AGM-12*2','A-4E 天鷹':'AGM-45*2 Mk-77*4 Mk-20*4','Su-17M3 裝配匠':'Kh-23*2 ZB-500*2 RBK-250*4 FAB-250*4 S-5*32','Q-5 強五':'250-3燃燒彈*4 2型子母彈*4 500-3燃燒彈*2 S-5*32','Su-34 後衛':'R-73*2 Kh-29*2 KAB-500*2 RBK-500SPBE*2 ZB-500*2','F-100D 超級軍刀':'AIM-9B*2 M116*2 CBU-24*4','G.91R 吉納':'FFAR*38 凝固汽油罐*2'};for(const d of DB)if(L[d.name])d.w=L[d.name];Object.assign(PAIRS,{f35:5,f22:5,j35:5,su57:5});stId=-1}
+
+/* ===== 新增對地武器：JSOW、JDAM（GBU-32／GBU-38）、SPICE 250、Kh-38 =====
+   射程為遊戲數值，已依戰場大小縮短 */
+Object.assign(W,{'GBU-32':{t:'bomb',r:9000},'GBU-38':{t:'bomb',r:9000},'AGM-154':{t:'bomb',r:20000},'SPICE-250':{t:'bomb',r:16000},'Kh-38':{t:'agm',r:20000,vx:600}});
+Object.assign(PER,{'GBU-32':2,'GBU-38':4,'AGM-154':2,'SPICE-250':8,'Kh-38':2});
+Object.assign(BPR.b52,{'GBU-32':6,'GBU-38':8,'AGM-154':4});BPR.mq9=Object.assign(BPR.mq9||{},{'GBU-38':2});
+Object.assign(DS,{'GBU-31':'JDAM，2000 磅衛星導引，威力最大','GBU-32':'JDAM，1000 磅衛星導引，可放進 F-22 與 F-35B 的彈艙','GBU-38':'JDAM，500 磅衛星導引，攜量較多','AGM-154':'JSOW 聯合距外武器，匿蹤外形的無動力滑翔彈，投放後張開彈翼，可在防空網外投放','SPICE-250':'以色列光電導引滑翔彈，約 113 公斤，投放後張開彈翼，一組掛架可帶 4 枚','Kh-38':'俄製新一代空對地飛彈，約 520 公斤，速度快，可打車輛、設施與船艦'});
+Object.assign(MS,{'GBU-32':[3.04,.178,'o',0,[[.08,.13,.8,2],[-.43,.17,.38,0]],'l'],'GBU-38':[2.35,.137,'o',0,[[.14,.1,.5,2],[-.42,.16,.34,0]],'l'],'AGM-154':[4.1,.19,'g',0,[[-.42,.26,.34,0]],''],'SPICE-250':[1.9,.09,'g',2,[[-.42,.13,.17,0]],'w'],
+'Kh-38':[4.2,.155,'w',2,[[-.04,.4,.6,0],[-.43,.34,.36,0]]],'Kh-38#':[4.2,.155,'w',2,[[-.04,.16,.6,0],[-.43,.16,.36,0]]]});/* Kh-38 掛載時彈翼折疊 */
+/* 背部的一對平直彈翼：[高度, 前後位置, 單側長, 根部半弦]，收起時沿彈體朝後 */
+const SWW={'SPICE-250':[.112,.2,.62,.055],'AGM-154':[.178,.42,1.12,.13]};
+function swWing(p,y,z,l,c){const L=[];for(const k of[1,-1]){const h=new THREE.Group();h.position.set(k*c*.5,y+(k>0?0:.014),z);foil(h,MC.g,[[0,c,-c],[l,c*.7,-c*.6]],(s,q,t)=>[s,t,q*k],.1);gCyl(h,MC.d,c*.5,c*.5,.03,0,0,0,'y',14);p.add(h);L.push({k,h})}
+const K={v:-1,set(v){if(v==this.v)return;this.v=v;for(const e of L){const a=1.53-1.4*v;e.h.rotation.y=e.k>0?a:3.1416-a}}};K.set(0);return K}
+/* JSOW：扁方的匿蹤彈體、X 形尾翼 */
+CMB['AGM-154']=bare=>{const s=new THREE.Group(),m=MC.g,z=2.05;hull(s,m,[[z,.03,.03,.03,-.02,.7,.7],[z-.12,.09,.06,.08,-.02,.62,.62],[z-.55,.145,.125,.14,0,.5,.5],[z-1.05,.17,.155,.165,0,.45,.45],[-1.1,.17,.155,.165,0,.45,.45],[-1.75,.15,.135,.145,0,.5,.5],[-z,.11,.095,.105,0,.6,.6]],{sub:3,N:32,cap:1});
+for(const a of[.785,2.356,3.927,5.498]){const c=Math.cos(a),n=Math.sin(a);foil(s,m,[[0,-1.5,-1.86],[.3,-1.68,-1.92]],(q,t,h)=>[c*(.13+q)-n*h,n*(.13+q)+c*h,t],.09)}
+gBox(s,MC.d,.1,.02,1.5,0,.158,-.1);for(const q of[1.0,-1.15]){const g=new THREE.BoxGeometry(.346,.006,.012);mesh(g,MC.d,s,0,.156,q)}for(const q of[.72,.65])gBox(s,MC.y,.012,.18,.03,.169,0,q);gCyl(s,MT.blk,.06,.06,.02,0,0,-z-.005,'z',18);
+if(!bare){swWing(s,...SWW['AGM-154']);gBox(s,MC.g,.07,.14,1.1,0,.25,-.05);gBox(s,MC.d,.13,.06,1.8,0,.33,-.05);for(const e of[-.38,.38])gBox(s,MT.steel,.16,.05,.06,0,.28,e-.05)}return s};
+CTT['AGM-154']=null;for(const n of['AGM-154','GBU-32','GBU-38','SPICE-250','Kh-38'])CTC.delete(n);
+/* 投放後張翼，動畫沿用滑翔翼模組 */
+around('munFly','新增彈藥',(next,n)=>{const g=next(n);if(SWW[n]){const h=new THREE.Group();g.add(h);g.userData.dw=swWing(h,...SWW[n]);h.traverse(o=>{if(o.isMesh)o.castShadow=true})}return g});
+/* 依實機使用情形分配 */
+[[/^F-15E 攻|^F-16C 戰|^F-16V|^F\/A-18[CE]|^B-52H 同/,'GBU-38 AGM-154'],[/^F-15EX|^A-10C|^F-15I|^F-16I|^F-2A|^MQ-9A/,'GBU-38'],[/^AV-8B|^F\/A-18[CE]/,'GBU-32 GBU-38'],[/^F-35B|^F-22A/,'GBU-32'],[/^F-35C/,'AGM-154'],
+[/^F-15I|^F-16I/,'SPICE-250'],[/^Su-34 |^Su-35S|^Su-57|^Su-30SM|^MiG-35/,'Kh-38']].forEach(([r,l])=>poolAdd(r,l));
 
 /* ===== 效果 ===== */
 const armr=u=>u.kind=='tank'||!!u.mbt||/戰車/.test((u.name||'').replace('步兵戰車','')),gDmg=(u,s,r)=>{const k=u.kind=='struct'?[0,.14]:u.name=='驅逐艦'?[0,.12]:armr(u)?[0,1]:u.kind=='apc'?[.45,.55]:[1,0];return s*k[0]+r*k[1]};
@@ -4609,7 +4654,7 @@ after('cockpit','夜鷹',key=>{if(key!='f117'||!cp||!CG)return;const n0=cp.child
    重量（公噸）：空重, 機內燃油。參考重量＝空重＋半油＋輕掛載，PF 的推重比與失速速度以此為準 */
 const MASS={f117:[13.4,8.25],b52:[83.3,141],tu95:[94.4,87],f35:[13.2,8.3],f22:[19.7,8.2],f15:[12.7,6.1],f16:[8.6,3.2],f18:[10.4,4.9],a10:[11.3,5],av8:[6.3,3.5],su25:[9.8,3],su27:[16.4,9.4],su30:[18.4,9.6],mig29:[11,3.5],ef:[11,5],gripen:[6.8,2.4],draken:[7.4,2.3],raf:[9.9,4.7],m2k:[7.5,3.2],m346:[4.9,2],f104:[6.4,2.6],j35:[14,7],fck:[6.5,2.1],f2:[9.5,3.7],j20:[17,11],j10:[8.9,4.5],j16:[17.7,9.5],su57:[18.5,10.3],su34:[22.5,12.1],mig31:[21.8,16.3],kf21:[11.8,6],tejas:[6.6,2.5],f86:[5,1.3],f100:[9.5,3.5],mig15:[3.7,1.2],mig17:[3.9,1.2],mig19:[5.2,1.8],hunter:[6.4,1.6],meteor:[4.8,1.3],mystere:[5.9,1.5],j29:[4.8,1.7],g91:[3.1,1.3],f4:[13.8,5.5],f5:[4.4,2],f8:[8,4.1],f105:[12.2,3.5],a4:[4.75,2.5],f14:[18.2,7.3],mig21:[5.8,2.3],mig23:[10.2,3.7],su17:[10.9,3.7],light:[12.7,4.3],mir3:[5.9,2.3],mirf1:[7.4,3.3],viggen:[9.8,4.5],q5:[6.4,2.9],marut:[6.2,2.2],...Object.fromEntries(Object.entries({...WWD,...UAV}).map(([k,q])=>[k,q.m]))},
 MSX=[[/^F-15I/,14.4,6],[/^F-16I/,9.6,4.4],[/^F-35B/,14.7,6.1],[/^F-35C/,15.7,9],[/^F-15E/,14.4,6],[/^(F\/A-18E|EA-18G)/,14.6,6.6],[/^JAS39E/,8,3.4],[/^MiG-29SMT|^MiG-35/,11.5,4.8]],
-KGS={'Mk-82蛇眼':259,Cirit:15,Vikhr:45,Ataka:49,'PARS-3':49,Spike:34,'HJ-10':47,'AGM-179':52,'AIM-92':10,'Igla-V':11,'TY-90':20,Mistral:19,'AIM-9X':85,'L-UMTAS':38,'X-BPLA':50,Almas:40,'AGM-114':49,'AGM-114M-MITL':49,'AGM-114K-MITL':49,'AN-M57':118,'AN-M64':227,GP500:227,SC250:250,SC500:500,SC50:55,'FAB-100':100,'25番':250,'6番':60,HVAR:61,'RP-3':42,'RS-82':7,'AGM-86C':1430,'AGM-86B':1430,'Kh-55':1210,'Kh-102':2300,B83:1100,B61:320,'AGM-158':1020,'Kh-555':1500,'Kh-101':2300,'Mk-82':230,'FAB-500':500,'FAB-250':250,M117:340,'GBU-12':230,'GBU-31':925,'GBU-39':130,'KAB-500':520,'LS-6':540,AASM:340,'CBU-24':370,'CBU-58':365,'Mk-20':222,'CBU-87':430,'CBU-97':420,'CBU-105':420,BL755:277,'BLG-66':300,BK90:600,'RBK-250':275,'RBK-500':430,'RBK-500SPBE':500,'2型子母彈':250,M116:310,'BLU-1':320,'BLU-27':380,'Mk-77':230,'ZAB-100':100,'ZB-360':360,'ZB-500':500,'250-3燃燒彈':230,'500-3燃燒彈':480,'凝固汽油罐':330,'AGM-65':250,'Kh-25':300,'Kh-29':660,'Kh-31P':600,'Kh-23':290,'KD-88':600,'YJ-91':600,'AGM-88':360,ALARM:268,Brimstone:50,'AGM-45':177,'AGM-12':260,'AIM-120C':157,'AIM-120D':162,'AIM-7M':230,'AIM-7E':205,Meteor:190,'R-27ER':350,'R-77':175,'R-77-1':190,'R-37M':510,'PL-15':200,'MICA-IR':112,'MICA-EM':112,Super530D:270,'R.530':192,'AIM-54A':460,'R-23R':222,'R-60':44,'R-73':105,'R-74M':110,Aspide:220},
+KGS={'Mk-82蛇眼':259,Cirit:15,Vikhr:45,Ataka:49,'PARS-3':49,Spike:34,'HJ-10':47,'AGM-179':52,'AIM-92':10,'Igla-V':11,'TY-90':20,Mistral:19,'AIM-9X':85,'L-UMTAS':38,'X-BPLA':50,Almas:40,'AGM-114':49,'AGM-114M-MITL':49,'AGM-114K-MITL':49,'AN-M57':118,'AN-M64':227,GP500:227,SC250:250,SC500:500,SC50:55,'FAB-100':100,'25番':250,'6番':60,HVAR:61,'RP-3':42,'RS-82':7,'AGM-86C':1430,'AGM-86B':1430,'Kh-55':1210,'Kh-102':2300,B83:1100,B61:320,'AGM-158':1020,'Kh-555':1500,'Kh-101':2300,'Mk-82':230,'FAB-500':500,'FAB-250':250,M117:340,'GBU-12':230,'GBU-31':925,'GBU-32':460,'GBU-38':241,'AGM-154':490,'SPICE-250':113,'Kh-38':520,'GBU-39':130,'KAB-500':520,'LS-6':540,AASM:340,'CBU-24':370,'CBU-58':365,'Mk-20':222,'CBU-87':430,'CBU-97':420,'CBU-105':420,BL755:277,'BLG-66':300,BK90:600,'RBK-250':275,'RBK-500':430,'RBK-500SPBE':500,'2型子母彈':250,M116:310,'BLU-1':320,'BLU-27':380,'Mk-77':230,'ZAB-100':100,'ZB-360':360,'ZB-500':500,'250-3燃燒彈':230,'500-3燃燒彈':480,'凝固汽油罐':330,'AGM-65':250,'Kh-25':300,'Kh-29':660,'Kh-31P':600,'Kh-23':290,'KD-88':600,'YJ-91':600,'AGM-88':360,ALARM:268,Brimstone:50,'AGM-45':177,'AGM-12':260,'AIM-120C':157,'AIM-120D':162,'AIM-7M':230,'AIM-7E':205,Meteor:190,'R-27ER':350,'R-77':175,'R-77-1':190,'R-37M':510,'PL-15':200,'MICA-IR':112,'MICA-EM':112,Super530D:270,'R.530':192,'AIM-54A':460,'R-23R':222,'R-60':44,'R-73':105,'R-74M':110,Aspide:220},
 KGE=(()=>{for(const n in ECD)KGS[n]=ECD[n].kg;for(const n in TGD)KGS[n]=TGD[n].kg})(),massOf=d=>{const x=MSX.find(q=>q[0].test(d.name));return x?[x[1],x[2]]:MASS[d.s]||[12,4]},wtM=(n,d)=>n=='副油箱'?tkM(d):KGS[n]?KGS[n]/1000:WT[(W[n]||{}).t]||.1,refM=d=>{const m=massOf(d);return m[0]*1.04+m[1]*.5};
 /* 目前總重：燃油逐漸減少、武器投出即減輕；副油箱內的油先用 */
 function massP(){const d=P.d,m=massOf(d);let s=m[0]*1.01+m[1]*(P.fuel==null?1:P.fuel);for(const w of P.w){if(!w.c)continue;if(w.t=='tank')s+=w.c*tkM(d)*(.12+.88*cl((P.ext||0)/(P.ext0||1),0,1));else s+=w.c*wtM(w.n,d)}return s}
@@ -5880,7 +5925,7 @@ after('hud','核武',()=>{if(nkCar&&cars)cars.visible=false});
    [偵測距離, 最高速 m/s, 加速度, 轉向 弧度/秒, 行進間能否射飛彈]；沒有雷達或架設後不能動的（S-75、鷹式、S-400、愛國者…）不列入 */
 const EVT={m163:[1500,12,2.6,.9],gep1:[4500,13,2.6,.9],zsu23:[4200,10,2.3,.9],gep:[6000,13,2.8,.95],t87:[5600,11,2.4,.85],biho:[6000,13,2.8,.95],tung:[6500,13,2.8,.95],pgz09:[6000,12,2.6,.9],
 kub:[7000,9,2,.8,0],osa:[7500,13,2.4,.6,0],rol:[6500,12,2.6,.9,0],buk:[8000,11,2.2,.8,0],tor:[9000,12,2.6,.9,1],pan:[9000,14,2.6,.6,1]};
-const EVLO={'AGM-158':.45,'Kh-101':.5,'Kh-102':.5,'GBU-39':.7},evO=u=>u.sg?EVT[u.sg]:u.smk?EVT[u.smk]:null,yawO=o=>{const f=V(0,0,1).applyQuaternion(o.quaternion);return Math.atan2(f.x,f.z)};
+const EVLO={'AGM-158':.45,'Kh-101':.5,'Kh-102':.5,'GBU-39':.7,'SPICE-250':.7,'AGM-154':.55},evO=u=>u.sg?EVT[u.sg]:u.smk?EVT[u.smk]:null,yawO=o=>{const f=V(0,0,1).applyQuaternion(o.quaternion);return Math.atan2(f.x,f.z)};
 let EVON=true;const evV=V(),evA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* 找出會落在自己附近的彈藥；需在偵測距離內、沒被地形擋住，並經過反應時間 */
 function evScan(u,s,e){const c=u.o.position,L=[];for(const m of e.sn.keys())if(!M.includes(m))e.sn.delete(m);for(const m of M){if(!icpT(m)||m.team==u.team)continue;const p=m.o.position,d=p.distanceTo(c);if(d>s[0]*(EVLO[m.n]||1)||d<40)continue;let k=e.sn.get(m);if(!k){if(!tLos(evV.set(c.x,c.y+5,c.z),p))continue;e.sn.set(m,k={t:e.t+(u.sg&&SPG[u.sg].ix||1.1)*rnd(.7,1.3)})}if(e.t<k.t)continue;

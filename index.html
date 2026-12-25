@@ -43,13 +43,23 @@ button[data-k]{height:46px;background:#0d1b26aa;color:#fff;border:1px solid #fff
    before(流程,模組,fn) 基底之前；after(流程,模組,fn) 基底之後；around(流程,模組,(next,...參數)=>…) 可改參數、改回傳或略過。
    後掛的在外層：before 越晚掛越先跑，after 越晚掛越後跑。單一階段出錯只記錄一次，不會拖垮整個畫面。
    主控台輸入 FLOW.list('step') 可看順序，FLOW.err 可看錯誤。 */
-const FLOW={T:{},err:[],
+const FLOW={T:{},err:[],tm:null,
 fail(n,id,e){const k=n+'／'+id;if(FLOW.err.some(x=>x[0]==k))return;FLOW.err.push([k,e]);console.error('階段錯誤',k,e&&e.stack||e)},
 list(n){const F=FLOW.T[n];return F?F.L.map(s=>s.k+' '+s.id):Object.keys(FLOW.T)},
-build(n){const F=FLOW.T[n];let f=F.base,i=0;while(i<F.L.length){if(F.L[i].k=='around'){const g=F.L[i++].f,q=f;f=(...a)=>g(q,...a);continue}const B=[],A=[];for(;i<F.L.length&&F.L[i].k!='around';i++)F.L[i].k=='before'?B.unshift(F.L[i]):A.push(F.L[i]);const q=f;
-f=(...a)=>{for(let j=0;j<B.length;j++)try{B[j].f(...a)}catch(e){FLOW.fail(n,B[j].id,e)}q(...a);for(let j=0;j<A.length;j++)try{A[j].f(...a)}catch(e){FLOW.fail(n,A[j].id,e)}}}F.run=f}};
-function flow(n,base){const F=FLOW.T[n]={base,L:[],run:base};return(...a)=>F.run(...a)}
-const stage_=k=>(n,id,f)=>{FLOW.T[n].L.push({k,id,f});FLOW.build(n)},before=stage_('before'),after=stage_('after'),around=stage_('around');
+/* 把階段清單編成一個函式；掛載新階段時只標記過期，第一次用到才編 */
+build(n){const F=FLOW.T[n],w=FLOW.tm?(f,id)=>FLOW.time(f,n+'／'+id):f=>f;let f=w(F.base,'基底'),i=0;while(i<F.L.length){if(F.L[i].k=='around'){const s=F.L[i++],g=w(s.f,s.id),q=f;f=(a,b,c,d,e,h,k,l)=>g(q,a,b,c,d,e,h,k,l);continue}const B=[],A=[],Bi=[],Ai=[];for(;i<F.L.length&&F.L[i].k!='around';i++){const s=F.L[i],g=w(s.f,s.id);if(s.k=='before'){B.unshift(g);Bi.unshift(s.id)}else{A.push(g);Ai.push(s.id)}}const q=f,nb=B.length,na=A.length;
+f=(a,b,c,d,e,h,k,l)=>{let j=0;for(;j<nb;j++)try{B[j](a,b,c,d,e,h,k,l)}catch(x){FLOW.fail(n,Bi[j],x)}const r=q(a,b,c,d,e,h,k,l);for(j=0;j<na;j++)try{A[j](a,b,c,d,e,h,k,l)}catch(x){FLOW.fail(n,Ai[j],x)}return r}}F.c=f;return f},
+/* 量測：FLOW.prof(true) 或網址加 ?perf 開啟，記錄每個階段的獨佔時間 */
+time(f,id){return(...a)=>{const T=FLOW.tm,t=performance.now(),me=[0];T.s.push(me);try{return f(...a)}finally{T.s.pop();const d=performance.now()-t;T.a[id]=(T.a[id]||0)+d-me[0];if(T.s.length)T.s[T.s.length-1][0]+=d}}},
+prof(v){FLOW.tm=v?{s:[],a:{}}:null;for(const n in FLOW.T)FLOW.T[n].c=null}};
+function flow(n,base){const F=FLOW.T[n]={base,L:[],c:null,get run(){return F.c||FLOW.build(n)}};return(a,b,c,d,e,h,k,l)=>(F.c||FLOW.build(n))(a,b,c,d,e,h,k,l)}
+const stage_=k=>(n,id,f)=>{const F=FLOW.T[n];F.L.push({k,id,f});F.c=null},before=stage_('before'),after=stage_('after'),around=stage_('around');
+/* ===== 背景排程：重的工作寫成產生器，切成小段，每幀只做幾毫秒 =====
+   JOB.add(編號, 產生器函式, 優先序)；編號相同不會重複排。JOB.now(編號) 立刻做完 */
+const JOB={q:[],ms:3,add(id,g,p=0){if(JOB.q.some(j=>j.id===id))return;JOB.q.push({id,g:g(),p});if(JOB.q.length>1)JOB.q.sort((a,b)=>b.p-a.p)},
+one(j){try{return j.g.next().done}catch(e){FLOW.fail('排程',String(j.id).split('|')[0],e);return true}},
+run(ms=JOB.ms){if(!JOB.q.length)return;if(JOB.q[0].p>1)ms=Math.max(ms,5);/* 玩家自己的損傷優先 */const t=performance.now();do{const j=JOB.q[0];if(JOB.one(j))JOB.q.splice(JOB.q.indexOf(j),1)}while(JOB.q.length&&performance.now()-t<ms)},
+now(id){const j=JOB.q.find(j=>j.id===id);if(!j)return;while(!JOB.one(j));JOB.q.splice(JOB.q.indexOf(j),1)},clear(){JOB.q.length=0}};
 
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* 武器：類型,射程m */
@@ -235,7 +245,7 @@ if(on){step(dt)}
 if(on)camera_(dt);
 else if(preview){const t=matchMedia('(prefers-reduced-motion:reduce)').matches?1:now/4000,k=Math.max(1,(S[DB[$('ac').value].s]||[18])[0]/20),d=(cam.aspect<1?38:28)*k*(k>1.6?1.15:1);cam.up.set(0,1,0);cam.position.set(Math.sin(t)*d,2500+d*.32,Math.cos(t)*d);cam.lookAt(0,2500-7*(k>1.6?k*1.45:1),0)}
 for(let i=FX.length;i--;){const x=FX[i];x.t+=dt;x.o.scale.setScalar(x.s*(.4+x.t/x.life));x.o.material.opacity=1-x.t/x.life;if(x.t>x.life){sc.remove(x.o);x.o.material.dispose();FX.splice(i,1)}}
-msgT-=dt;cam.updateMatrixWorld();frame();hud()})(last);
+msgT-=dt;cam.updateMatrixWorld();frame();hud();JOB.run(on?JOB.ms:10)})(last);
 </script>
 <script>
 /* ===== 掛載自動保存：每架飛機各自記住，下次選到同一架就還原；也記住最後選的戰機 =====
@@ -620,7 +630,7 @@ idb(s=>{s.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;use(c.
 sun.shadow.bias=-.0012;sun.shadow.normalBias=.12;
 $('c').addEventListener('webglcontextlost',e=>e.preventDefault());
 $('c').addEventListener('webglcontextrestored',setEnv);
-clear=flow('clear',clear);before('clear','材質',()=>{[...U,...M,...FX,...(preview?[{o:preview}]:[])].forEach(u=>u.o.traverse(m=>{if(m.isMesh&&m.geometry!=puffG)m.geometry.dispose()}));});
+clear=flow('clear',clear);before('clear','背景排程',()=>JOB.clear());before('clear','材質',()=>{[...U,...M,...FX,...(preview?[{o:preview}]:[])].forEach(u=>u.o.traverse(m=>{if(m.isMesh&&m.geometry!=puffG&&!SHG.has(m.geometry))m.geometry.dispose()}));});
 
 /* ===== 模型細節 ===== */
 around('jet','材質',(next,key,col)=>{const g=next(key,col),L=S[key][0],sp=S[key][1],r=L*.055,h=sp/2;
@@ -1110,10 +1120,12 @@ if(!end&&s.p.y<=Math.max(ht(s.p.x,s.p.z),cityTop(s.p.x,s.p.z))){end=true;{const 
 const m=trM.instanceMatrix.array,co=trM.instanceColor.array;SH.forEach((s,i)=>{const z=s.v.clone().normalize(),x=V().crossVectors(V(0,1,0),z).normalize(),y=V().crossVectors(z,x),k=i*16,w=s.big?2.4:1;m.set([x.x*w,x.y*w,x.z*w,0,y.x*w,y.y*w,y.z*w,0,z.x,z.y,z.z,0,s.p.x,s.p.y,s.p.z,1],k);const e=s.team==1?[1,.45,.3]:[1,1,1];co[i*3]=e[0];co[i*3+1]=e[1];co[i*3+2]=e[2]});trM.count=SH.length;trM.visible=SH.length>0;trM.instanceMatrix.needsUpdate=trM.instanceColor.needsUpdate=true}
 
 /* ===== 機炮音效：每一發都是獨立波形，按真實射速排列後循環 ===== */
-const GB={};function gunWave(rpm,cal,sr,type){const f=rpm/60,N=Math.max(6,Math.round(f*.8)),len=Math.round(sr*N/f),o=new Float32Array(len),fb=2500/cal,td=.012+cal*.0007,tail=Math.min(len,Math.round(sr*.16)),dens=Math.min(1,14/f+.25);
-for(let n=0;n<N;n++){const at=Math.round(n*sr/f),amp=.88+Math.random()*.24;let lp=0,l2=0;for(let i=0;i<tail;i++){const t=i/sr,w=Math.random()*2-1;lp+=(w-lp)*.22;l2+=(w-l2)*.05;const v=w*Math.exp(-t/.0016)*.75+lp*Math.exp(-t/.009)*1.2+l2*Math.exp(-t/(td*1.8))*2.4*dens+Math.sin(6.2832*fb*t*(1+.6*Math.exp(-t/.008)))*Math.exp(-t/td)*1.15+(type=='c'||type=='g'||type=='v'?Math.sin(6.2832*1450*t)*Math.exp(-t/.012)*.12:0);o[(at+i)%len]+=v*amp}}
+const GB={};function*gunWave(rpm,cal,sr,type){const f=rpm/60,N=Math.max(6,Math.round(f*.8)),len=Math.round(sr*N/f),o=new Float32Array(len),fb=2500/cal,td=.012+cal*.0007,tail=Math.min(len,Math.round(sr*.16)),dens=Math.min(1,14/f+.25);
+for(let n=0;n<N;n++){if(n)yield;const at=Math.round(n*sr/f),amp=.88+Math.random()*.24;let lp=0,l2=0;for(let i=0;i<tail;i++){const t=i/sr,w=Math.random()*2-1;lp+=(w-lp)*.22;l2+=(w-l2)*.05;const v=w*Math.exp(-t/.0016)*.75+lp*Math.exp(-t/.009)*1.2+l2*Math.exp(-t/(td*1.8))*2.4*dens+Math.sin(6.2832*fb*t*(1+.6*Math.exp(-t/.008)))*Math.exp(-t/td)*1.15+(type=='c'||type=='g'||type=='v'?Math.sin(6.2832*1450*t)*Math.exp(-t/.012)*.12:0);o[(at+i)%len]+=v*amp}}
 let mx=0;for(const v of o)mx=Math.max(mx,Math.abs(v));for(let i=0;i<len;i++)o[i]=Math.tanh(o[i]/mx*2.1)*.9;return o}
-function gunBuf(g){if(GB[g[0]])return GB[g[0]];const d=gunWave(g[2],g[1],ac.sampleRate,g[5]),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);return GB[g[0]]=b}
+function*gunBufG(g){if(GB[g[0]])return GB[g[0]];const d=yield*gunWave(g[2],g[1],ac.sampleRate,g[5]),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);return GB[g[0]]=b}
+const gunBuf=g=>GB[g[0]]||drain(gunBufG(g));/* 場上出現的機炮先在背景合成好 */
+let gwT=0;after('step','機炮音效',dt=>{if((gwT-=dt)>0||!au||!on)return;gwT=.5;for(const u of U){if(!u.air||!u.d||noGun(u.d))continue;const g=gunOf(u.d)||GN.m61;if(!GB[g[0]])JOB.add('炮聲|'+g[0],()=>gunBufG(g))}});
 let gS=null;function gunOn(g){if(gS||!au)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime;s.buffer=gunBuf(g);s.loop=true;f.type='lowpass';f.frequency.value=view==1?2600:9000;v.gain.setValueAtTime(view==1?.65:.85,t);if(g[5]=='r'){s.playbackRate.setValueAtTime(.45,t);s.playbackRate.linearRampToValueAtTime(1,t+(g[1]==30?.5:.3))}s.connect(f).connect(v).connect(au.out);s.start();gS={s,v,g}}
 function gunOff(){if(!gS)return;const{s,v,g}=gS,t=ac.currentTime;v.gain.setTargetAtTime(0,t,.012);s.stop(t+.1);sfx(.55,1100,120,.28);if(g[5]=='r')sfx(.5,2600,500,.08,'bandpass');gS=null}
 function gunFar(d,u){const g=gunOf(u.d);if(!au||!g||d>4000)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime;s.buffer=gunBuf(g);s.loop=true;f.type='lowpass';f.frequency.value=cl(5000-d,500,5000);v.gain.value=Math.min(.6,170/(d+60));s.connect(f).connect(v).connect(au.out);s.start(t,Math.random()*.4);v.gain.setTargetAtTime(0,t+.16,.02);s.stop(t+.25)}
@@ -1303,10 +1315,10 @@ if(vQ.z>.5){col*=.55+1.5*t.a;}col=mix(col,fg.rgb*(1.-vQ.z),fo);gl_FragColor=vec4
 const ptO=new THREE.Points(ptG,ptM);ptO.frustumCulled=false;ptO.renderOrder=5;sc.add(ptO);
 /* k：0 煙 1 火舌 2 火球 */
 function part(p,v,o){if(PT.length>=PN_)PT.splice(0,20);PT.push(Object.assign({x:p.x,y:p.y,z:p.z,vx:v.x,vy:v.y,vz:v.z,t:0,L:1,s0:1,s1:2,r:rnd(0,6.28),w:rnd(-.6,.6),k:0,a:1,c:[.1,.1,.1],g:0,d:.5},o))}
-function parts(dt){const n=PT.length;for(let i=n;i--;){const q=PT[i];q.t+=dt;if(q.t>=q.L){PT[i]=PT[PT.length-1];PT.pop();continue}const f=Math.exp(-q.d*dt);q.vx*=f;q.vy=q.vy*f+q.g*dt;q.vz*=f;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.r+=q.w*dt}
+function parts(dt){const n=PT.length;let w=0;/* 依序往前補位，保持上一幀的遠近順序，排序就只需小幅調整 */for(let i=0;i<n;i++){const q=PT[i];q.t+=dt;if(q.t>=q.L)continue;PT[w++]=q;const f=Math.exp(-q.d*dt);q.vx*=f;q.vy=q.vy*f+q.g*dt;q.vz*=f;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.r+=q.w*dt}PT.length=w;
 const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;for(const q of PT)q.o=(q.x-cx)**2+(q.y-cy)**2+(q.z-cz)**2;PT.sort((a,b)=>b.o-a.o);
-PT.forEach((q,i)=>{const u=q.t/q.L,j=i*4;pA[i*3]=q.x;pA[i*3+1]=q.y;pA[i*3+2]=q.z;pD[j]=q.s0+(q.s1-q.s0)*Math.sqrt(u);pD[j+1]=q.k==1?q.w*Math.sin(q.t*9)*.6:q.r;pD[j+2]=q.k==1?1:0;pD[j+3]=q.k?1:0;let r=q.c[0],g=q.c[1],b=q.c[2],a=q.a;if(q.k){const e=q.e||1;r=1.25*e;g=(.82-.68*u*(e>1?.4:1))*e;b=(e>1?.62:.36*(1-u)**3)*e;a*=u<.12?u/.12:(1-u)**.8}else a*=u<.12?u/.12:(1-u)**1.2;pC[j]=r;pC[j+1]=g;pC[j+2]=b;pC[j+3]=a});
-ptG.setDrawRange(0,PT.length);for(const k of['position','tint','dat'])ptG.attributes[k].needsUpdate=true;ptO.visible=PT.length>0;ptM.uniforms.pz.value=HH*Math.min(devicePixelRatio,2)/(2*Math.tan(cam.fov*Math.PI/360))}
+for(let i=0;i<w;i++){const q=PT[i],u=q.t/q.L,j=i*4;pA[i*3]=q.x;pA[i*3+1]=q.y;pA[i*3+2]=q.z;pD[j]=q.s0+(q.s1-q.s0)*Math.sqrt(u);pD[j+1]=q.k==1?q.w*Math.sin(q.t*9)*.6:q.r;pD[j+2]=q.k==1?1:0;pD[j+3]=q.k?1:0;let r=q.c[0],g=q.c[1],b=q.c[2],a=q.a;if(q.k){const e=q.e||1;r=1.25*e;g=(.82-.68*u*(e>1?.4:1))*e;b=(e>1?.62:.36*(1-u)**3)*e;a*=u<.12?u/.12:(1-u)**.8}else a*=u<.12?u/.12:(1-u)**1.2;pC[j]=r;pC[j+1]=g;pC[j+2]=b;pC[j+3]=a}
+ptG.setDrawRange(0,PT.length);if(w)for(const k of['position','tint','dat']){const a=ptG.attributes[k];/* 只上傳用到的部分 */if(a.updateRange)a.updateRange.count=w*(a.itemSize||3);a.needsUpdate=true}ptO.visible=PT.length>0;ptM.uniforms.pz.value=HH*Math.min(devicePixelRatio,2)/(2*Math.tan(cam.fov*Math.PI/360))}
 /* 舊的球形煙霧全部改用粒子 */
 let puff=(p,c,life,s)=>{const r=(c>>16)/255,g=(c>>8&255)/255,b=(c&255)/255,hot=r>.9&&b<.72&&r-b>.28;part(p,V(rnd(-1,1),rnd(0,1.5),rnd(-1,1)),hot?{k:2,L:Math.max(.08,life),s0:s*1.6,s1:s*2.6,a:.95}:{L:life*1.25,s0:s*1.3,s1:s*3.6,a:.62,c:[r*.72,g*.72,b*.72]})};
 /* 火焰：s 為尺寸（公尺），v 為附加速度 */
@@ -1504,6 +1516,23 @@ if(!SAFE)TK.forEach(k=>{const m=k.fm;m.side=2;m.onBeforeCompile=s=>{s.uniforms.n
 const shT=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle='#000';x.filter='none';for(let i=0;i<90;i++){const v=Math.random(),y=118-v*104,w=(1-v)*26*Math.sin(Math.min(1,(v+.12)*3)*1.57)+3;x.globalAlpha=.16;x.beginPath();x.arc(32+rnd(-w,w),y,rnd(5,10),0,7);x.fill()}x.globalAlpha=.5;x.fillRect(30,108,4,20);const t=new THREE.CanvasTexture(c);t.flipY=false;return t})(),shG=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,1,.5,0,0,-.5,0,0,-.5,0,1,.5,0,1],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,0,1,1,0,1,0,0,1,0],2));g.boundingSphere=new THREE.Sphere(V(),1000);return g})(),shM=new THREE.MeshBasicMaterial({map:shT,transparent:true,opacity:.62,depthWrite:false,side:2,color:0x05080a}),SHP=[];
 buildTile=flow('buildTile',buildTile);around('buildTile','烘焙',(next,a,b)=>{const t=next(a,b);if(SAFE)return t;const n=(t.L[0].length+t.L[1].length)/6;if(!n)return t;const cx=a*TT+TT/2,cz=b*TT+TT/2,cy=Math.max(0,hr(cx,cz)),o=SHP.pop()||(()=>{const i=new THREE.InstancedMesh(shG,shM,TN*TN);sc.add(i);return i})();o.visible=true;o.renderOrder=1;o.position.set(cx,cy,cz);const m=o.instanceMatrix.array,dx=-SUN_[0]/SUN_[1],dz=-SUN_[2]/SUN_[1];let i=0;for(const l of t.L)for(let e=0;e<l.length;e+=6){const x=l[e],y=l[e+1],z=l[e+2],h=l[e+3]*.92,X=dx*h,Z=dz*h,q=Math.hypot(X,Z),Y=gh(x+X,z+Z)-gh(x,z),w=h*.72,px=Z/q,pz=-X/q,sy=gh(x+px*4,z+pz*4)-gh(x-px*4,z-pz*4);m.set([px*w,sy/8*w,pz*w,0,0,1,0,0,X,Y,Z,0,x-cx,y-cy+.32,z-cz,1],i++*16)}o.count=i;o.instanceMatrix.needsUpdate=true;t.sh=o;return t});
 drop=flow('drop',drop);after('drop','烘焙',t=>{if(t.sh){t.sh.visible=false;SHP.push(t.sh);t.sh=null}});if(!SAFE){RL.forEach(r=>r.o.material.color.setScalar(.62));city.children.forEach(o=>{if(o.isMesh&&!o.isInstancedMesh)o.material.color.setScalar(.7)});houseM.color.setScalar(.72)}regrow();
+</script>
+<script>
+/* ===== 原型快取：每種模型只建一次，之後的每一架都共用同一份幾何與材質 =====
+   只有節點（位置、旋轉、顯示與否）是各自的；受損時才換上自己的幾何 */
+const SHG=new WeakSet,shg=g=>{SHG.add(g);return g};
+const isO3=v=>v&&typeof v=='object'&&v.children&&v.position&&v.quaternion;
+/* 複製節點樹，M 記錄原件→複本 */
+function o3Copy(o,M){const n=o.isInstancedMesh?new THREE.InstancedMesh(o.geometry,o.material,o.count):o.isSprite?new THREE.Sprite(o.material):o.isMesh?new THREE.Mesh(o.geometry,o.material):new THREE.Group();if(o.isInstancedMesh){n.instanceMatrix=o.instanceMatrix.clone?o.instanceMatrix.clone():new THREE.InstancedBufferAttribute(o.instanceMatrix.array.slice(),16);if(o.instanceColor)n.instanceColor=o.instanceColor}
+n.position.copy(o.position);if(o.rotation.order)n.rotation.order=o.rotation.order;n.quaternion.copy(o.quaternion);n.scale.copy(o.scale);n.visible=o.visible;for(const k of['castShadow','receiveShadow','renderOrder','frustumCulled','matrixAutoUpdate','name'])if(o[k]!==undefined)n[k]=o[k];M.set(o,n);for(const c of o.children)n.add(o3Copy(c,M));return n}
+/* 複製附帶資料：指向節點的換成複本，向量各自一份，幾何、材質與設定表共用 */
+function udCopy(v,M){if(v==null||typeof v!='object')return v;const h=M.get(v);if(h)return h;if(isO3(v))return v;if(Array.isArray(v)){const a=[];M.set(v,a);for(const e of v)a.push(udCopy(e,M));return a}if(v.isVector3||v.isQuaternion||v.isEuler||v.isColor)return v.clone();if(Object.getPrototypeOf(v)!==Object.prototype){if(typeof v.clone=='function'&&'x'in v&&'y'in v)return v.clone();return v}
+const o={};M.set(v,o);for(const k in v)o[k]=k=='q'&&v.lg===undefined&&v.it?v[k]:udCopy(v[k],M);return o}
+function protoCopy(o){const M=new Map,n=o3Copy(o,M);for(const[a,b]of M)if(isO3(a)&&a.userData)for(const k in a.userData)b.userData[k]=udCopy(a.userData[k],M);return[n,M]}
+const shAll=o=>o.traverse(m=>{if(m.geometry)shg(m.geometry)});
+/* 最近用過的 24 種機型留著，更久沒用的釋放顯示記憶體 */
+const PRJ=new Map(),PRN=24;function protoJet(k,mk){let p=PRJ.get(k);if(p){PRJ.delete(k);PRJ.set(k,p)}else{p=mk();shAll(p);PRJ.set(k,p);if(PRJ.size>PRN){const[a,o]=PRJ.entries().next().value;PRJ.delete(a);o.traverse(m=>{if(m.geometry&&m.geometry.dispose)m.geometry.dispose()})}}const n=protoCopy(p)[0];n.userData.pk=k;return n}
+around('jet','原型快取',(next,key,col)=>GLB['a:'+key]?next(key,col):protoJet(key+'|'+curName+'|'+col,()=>next(key,col)));
 </script>
 <script>
 if(!SAFE){
@@ -2151,7 +2180,7 @@ function cityLod(d){const q=QN(),f=q==0?.7:1;for(const c of cityK){if(c.isC){c.o
 /* 彈藥：同一枚的多種材質烘成頂點色，合併成一次繪製 */
 const bakeM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.18,side:2});bakeM.envMapIntensity=1.25;
 function fuse(L){let nv=0,ni=0;for(const[g]of L){nv+=g.attributes.position.count;ni+=g.index?g.index.array.length:g.attributes.position.count}const p=new Float32Array(nv*3),n=new Float32Array(nv*3),c=new Float32Array(nv*3),x=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let v=0,w=0;for(const[g,m]of L){const A=g.attributes,N=A.position.count,k=m.color,hc_=A.color&&m.vertexColors?A.color.array:null;p.set(A.position.array.subarray?A.position.array.subarray(0,N*3):A.position.array,v*3);n.set(A.normal.array,v*3);for(let i=0;i<N;i++){const j=(v+i)*3,o=i*3;c[j]=k.r*(hc_?hc_[o]:1);c[j+1]=k.g*(hc_?hc_[o+1]:1);c[j+2]=k.b*(hc_?hc_[o+2]:1)}const I=g.index?g.index.array:null,M=I?I.length:N;for(let i=0;i<M;i++)x[w++]=(I?I[i]:i)+v;v+=N}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(p,3));G.setAttribute('normal',new THREE.BufferAttribute(n,3));G.setAttribute('color',new THREE.BufferAttribute(c,3));G.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(nv*2),2));G.setIndex(new THREE.BufferAttribute(x,1));return G}
-const FUC={},fuseC=(k,L)=>FUC[k]||(FUC[k]=fuse(L));
+const FUC={},fuseC=(k,L)=>FUC[k]||(FUC[k]=shg(fuse(L)));
 munition=flow('munition',munition);around('munition','效能',(next,n)=>{const s=next(n),L=MUC[n];if(!L||L.length<2||s.children.some(o=>!o.isMesh||o.material.map||o.material.transparent))return s;const o=mesh(fuseC('m'+n,L),bakeM,new THREE.Group());o.castShadow=o.receiveShadow=true;return o.parent});
 munFly=flow('munFly',munFly);around('munFly','效能',(next,n)=>{const s=next(n),L=MUF[n];if(!L||L.length<2||L.some(q=>q[1].map||q[1].transparent))return s;const g=new THREE.Group();mesh(fuseC('f'+n,L),bakeM,g);const F=s.userData.fin;if(F){for(const q of F.L)g.add(q.h.parent);g.userData.fin=F}return g});
 /* 停機坪戰機：靜止不動，兩架攤平後依材質合併 */
@@ -2159,7 +2188,7 @@ function flatten(L){const K=new Map(),out=new THREE.Group();for(const o of L){co
 for(const[m,l]of K){let nv=0,ni=0;for(const q of l){nv+=q.geometry.attributes.position.count;ni+=q.geometry.index?q.geometry.index.array.length:q.geometry.attributes.position.count}const p=new Float32Array(nv*3),n=new Float32Array(nv*3),u=new Float32Array(nv*2),c=new Float32Array(nv*3).fill(1),x=new Uint32Array(ni);let v=0,w=0;for(const q of l){const e=q.matrixWorld.elements,A=q.geometry.attributes,N=A.position.count,P0=A.position.array,N0=A.normal.array;for(let i=0;i<N;i++){const a=P0[i*3],b=P0[i*3+1],d=P0[i*3+2],f=N0[i*3],g=N0[i*3+1],h=N0[i*3+2],j=(v+i)*3;for(let r=0;r<3;r++){p[j+r]=e[r]*a+e[4+r]*b+e[8+r]*d+e[12+r];n[j+r]=e[r]*f+e[4+r]*g+e[8+r]*h}}if(A.uv)u.set(A.uv.array,v*2);if(A.color)c.set(A.color.array,v*3);const I=q.geometry.index?q.geometry.index.array:null,M=I?I.length:N;for(let i=0;i<M;i++)x[w++]=(I?I[i]:i)+v;v+=N}
 /* 以第一架為原點，避免遠離世界中心的浮點誤差 */
 const O=L[0].position;for(let i=0;i<nv;i++){p[i*3]-=O.x;p[i*3+1]-=O.y;p[i*3+2]-=O.z}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(p,3));G.setAttribute('normal',new THREE.BufferAttribute(n,3));G.setAttribute('uv',new THREE.BufferAttribute(u,2));G.setAttribute('color',new THREE.BufferAttribute(c,3));G.setIndex(new THREE.BufferAttribute(x,1));const o=mesh(G,m,out);if(m.transparent)o.renderOrder=2;else o.castShadow=o.receiveShadow=true}out.position.copy(L[0].position);return out}
-baseUp=flow('baseUp',baseUp);after('baseUp','效能',()=>{try{const g=flatten(BP);for(const o of BP){sc.remove(o);const s=new Set;o.traverse(q=>{if(q.isMesh&&!s.has(q.geometry)&&!Object.values(FUC).includes(q.geometry)&&!Object.values(MUC).some(l=>l.some(e=>e[0]===q.geometry))){s.add(q.geometry);q.geometry.dispose()}})}BP.length=0;BP.push(g);sc.add(g)}catch(e){console.warn('flat',e)}});
+baseUp=flow('baseUp',baseUp);after('baseUp','效能',()=>{try{const g=flatten(BP);for(const o of BP){sc.remove(o);const s=new Set;o.traverse(q=>{if(q.isMesh&&!SHG.has(q.geometry)&&!s.has(q.geometry)&&!Object.values(FUC).includes(q.geometry)&&!Object.values(MUC).some(l=>l.some(e=>e[0]===q.geometry))){s.add(q.geometry);q.geometry.dispose()}})}BP.length=0;BP.push(g);sc.add(g)}catch(e){console.warn('flat',e)}});
 /* 太小的零件不畫：用圖層開關，不影響遊戲自己的顯示與隱藏 */
 let cuN=0;const lodL=o=>{const u=o.userData,n=o.children.length;if(u.ml&&u.mn==n&&u.mt>performance.now())return u.ml;const L=[];o.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh&&q.geometry&&q.geometry.attributes.position){const g=q.geometry;if(!g.boundingSphere){if(g.computeBoundingSphere)g.computeBoundingSphere();}const r=g.boundingSphere?g.boundingSphere.radius:0;L.push([q,r])}});u.ml=L;u.mn=n;u.mt=performance.now()+4000;return L};
 function smallCull(){if(++cuN%9)return;const c=cam.position,fv=pod?Math.min(cam.fov,podCam.fov*3):cam.fov,px=HH/(2*Math.tan(fv*.0087266)),lim=[2.4,1.6,1.1][QN()];const f=o=>{const d=o.position.distanceTo(c),k=px/Math.max(d,1);for(const[q,r]of lodL(o))if(q.layers)q.layers.mask=!r||r*k*2>lim?1:0};for(const u of U)if(u!=P&&u.hp>0&&u.o)f(u.o);for(const w of WK)w.o&&f(w.o)}
@@ -2655,9 +2684,9 @@ add(foil(g,m,[at(q.xi-.03),at(b),at(xa)],map,th,...pv));add(foil(g,m,[at(xa),at(
 const sf=[at(xa+.03),at(xb-.03)].map(v=>[...v,1-cf+.012,1]),A=sf[0],B=sf[1],hz=v=>v[1]-(1-cf)*(v[1]-v[2]),pA=map(A[0],hz(A),0),pB=map(B[0],hz(B),0),ax=V(...pB).sub(V(...pA)).multiplyScalar(k).normalize(),fl=foil(g,d,sf,map,th*1.02,...pA);if(q.ail)cs.push({o:fl,t:'a',ax,k});add(fl,{cs:!!q.ail});
 /* 翼尖燈與靜電刷 */const zt=q.lw(h2),ty=Y(h2);add(mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:k<0?0x22ff66:0xff2a22}),g,k*(h2+.01),ty,zt-.5));for(const x of[.74,.84,.94].map(f=>f*h2))add(mesh(new THREE.BoxGeometry(.015,.015,.3),MT.blk,g,k*x,Y(x),q.te(x)-.13));
 /* 國籍標誌 */const x=q.xi+(h2-q.xi)*.5,ch=q.lw(x)-q.te(x),sz=cl(ch*.42,.7,1.4),z=q.lw(x)*.58+q.te(x)*.42,mt=.5*th*ch+.03;for(const u of[1,-1]){const o=mesh(new THREE.PlaneGeometry(sz*2,sz),c.mk,g,k*x,Y(x)+u*mt,z);o.rotation.x=-u*1.5708;if(u<0)o.rotation.z=3.1416;o.quaternion.setFromEuler&&o.quaternion.setFromEuler(o.rotation);add(o)}}
-const zt=q.lw(h2);ud.vg={a:0,q,it,h2,tip:[h2,Y(h2),zt-q.tc*.5],
-/* 由全展開起算的轉動角（度） */set(a){this.a=a;const r=a*Math.PI/180;for(const e of it){const Q=e.rq||(e.rq=new THREE.Quaternion());Q.setFromAxisAngle(V(0,1,0),e.k*r);e.o.position.copy(e.p0).sub(e.pv).applyQuaternion(Q).add(e.pv);e.o.quaternion.copy(Q).multiply(e.cs&&e.hq||e.q0)}vgDeco(g,r)},
-/* 副翼：先套用本身的偏轉，再隨機翼轉動 */fix(){for(const e of it)if(e.cs){(e.hq||(e.hq=new THREE.Quaternion())).copy(e.o.quaternion);e.o.quaternion.premultiply(e.rq||(e.rq=new THREE.Quaternion()))}}}}
+const zt=q.lw(h2);ud.vg={a:0,q,it,h2,g,tip:[h2,Y(h2),zt-q.tc*.5],
+/* 由全展開起算的轉動角（度） */set(a){this.a=a;const r=a*Math.PI/180;for(const e of this.it){const Q=e.rq||(e.rq=new THREE.Quaternion());Q.setFromAxisAngle(V(0,1,0),e.k*r);e.o.position.copy(e.p0).sub(e.pv).applyQuaternion(Q).add(e.pv);e.o.quaternion.copy(Q).multiply(e.cs&&e.hq||e.q0)}vgDeco(this.g,r)},
+/* 副翼：先套用本身的偏轉，再隨機翼轉動 */fix(){for(const e of this.it)if(e.cs){(e.hq||(e.hq=new THREE.Quaternion())).copy(e.o.quaternion);e.o.quaternion.premultiply(e.rq||(e.rq=new THREE.Quaternion()))}}}}
 /* 彈孔、焦痕等貼花是以全展開姿態計算的獨立網格，外翼部分的頂點跟著轉 */
 function vgDeco(g,r){const ud=g.userData,X_=ud.dmX;if(!X_||!X_.length)return;const vg=ud.vg,q=vg.q,[px,pz]=q.p;for(const m of X_){const p=m.geometry.attributes.position;if(!p)continue;const a=p.array;let b=m.userData.v0;if(!b){b=m.userData.v0=a.slice();const M_=m.userData.vm=new Uint8Array(a.length/3);/* 以三角面為單位歸屬 */const ix=m.geometry.index.array;for(let i=0;i<ix.length;i+=3){let n=0;for(let j=0;j<3;j++){const v=ix[i+j]*3,x=Math.abs(b[v]),z=b[v+2];if(x>q.xi-.05||x>px+.2&&z<q.lg(x)-1.6)n++}if(n>1)for(let j=0;j<3;j++)M_[ix[i+j]]=1}}
 const M_=m.userData.vm;for(let i=0;i<M_.length;i++){if(!M_[i])continue;const v=i*3,k=b[v]>0?1:-1,c=Math.cos(r),s=Math.sin(r)*k,x=b[v]-k*px,z=b[v+2]-pz;a[v]=k*px+x*c+z*s;a[v+2]=pz-x*s+z*c}p.needsUpdate=true}}
@@ -2942,7 +2971,7 @@ after('show','選單同步',()=>{const l=$('lo').querySelectorAll('select');if(l
 document.querySelectorAll('#menu select,#ac,#ef,#gt,#ms').forEach(e=>e.setAttribute('autocomplete','off'));
 const acSync=()=>{if(!on&&stId!==+$('ac').value&&DB[$('ac').value])show()};before('go','選單同步',acSync);addEventListener('pageshow',()=>setTimeout(acSync,60));setInterval(acSync,500);
 /* 版本號：確認瀏覽器載入的是不是新版 */
-const VER='v54（2026-12-25）';document.querySelector('#menu').insertAdjacentHTML('beforeend',`<p id=ver_ style="margin:12px 0 4px;color:#7f98a4;font-size:12px;text-align:center">版本 ${VER}</p>`);
+const VER='v55（2026-12-25）';document.querySelector('#menu').insertAdjacentHTML('beforeend',`<p id=ver_ style="margin:12px 0 4px;color:#7f98a4;font-size:12px;text-align:center">版本 ${VER}</p>`);
 </script>
 <script>
 /* ===== GBU-39 的菱形滑翔翼：掛載時收在彈體背上，投放後張開 =====
@@ -4045,9 +4074,9 @@ for(let i=14;i<16;i++)cell(i,()=>{for(let k=0;k<34;k++)rad(R(66,190),R(66,190),0
 const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t})();
 const dmM=new THREE.MeshStandardMaterial({map:dmT,transparent:true,depthWrite:false,roughness:.85,metalness:.12,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),dsM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.45,side:2}),dgM=new THREE.MeshBasicMaterial({color:0xff7a22,side:2});
 /* 以凸多面體切割網格：回傳外部幾何、被切下的多邊形 */
-function carve(G,off,cells,keepIn,flt){const ks=['position','normal','uv','color'].filter(k=>G.attributes[k]),sz=ks.map(k=>G.attributes[k].itemSize),ar=ks.map(k=>G.attributes[k].array),P_=ar[0],ix=G.index?G.index.array:null,N=G.attributes.position.count,n=ix?ix.length:N,keep=[],add=[],IN=[];let hit=0;const O0=off[0],O1=off[1],O2=off[2],BB=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const q of cells)for(let j=0;j<3;j++){BB[j]=Math.min(BB[j],q.bb[j]);BB[j+3]=Math.max(BB[j+3],q.bb[j+3])}const X0=BB[0]-O0,Y0=BB[1]-O1,Z0=BB[2]-O2,X1=BB[3]-O0,Y1=BB[4]-O1,Z1=BB[5]-O2,kp=keepIn!=2;const get=i=>{const v=[];ks.forEach((k,j)=>{for(let q=0;q<sz[j];q++)v.push(ar[j][i*sz[j]+q])});v[0]+=off[0];v[1]+=off[1];v[2]+=off[2];return v},mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function*carve(G,off,cells,keepIn,flt){const ks=['position','normal','uv','color'].filter(k=>G.attributes[k]),sz=ks.map(k=>G.attributes[k].itemSize),ar=ks.map(k=>G.attributes[k].array),P_=ar[0],ix=G.index?G.index.array:null,N=G.attributes.position.count,n=ix?ix.length:N,keep=[],add=[],IN=[];let hit=0;const O0=off[0],O1=off[1],O2=off[2],BB=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const q of cells)for(let j=0;j<3;j++){BB[j]=Math.min(BB[j],q.bb[j]);BB[j+3]=Math.max(BB[j+3],q.bb[j+3])}const X0=BB[0]-O0,Y0=BB[1]-O1,Z0=BB[2]-O2,X1=BB[3]-O0,Y1=BB[4]-O1,Z1=BB[5]-O2,kp=keepIn!=2;const get=i=>{const v=[];ks.forEach((k,j)=>{for(let q=0;q<sz[j];q++)v.push(ar[j][i*sz[j]+q])});v[0]+=off[0];v[1]+=off[1];v[2]+=off[2];return v},mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const split=(poly,p)=>{const I=[],O=[],D=v=>v[0]*p[0]+v[1]*p[1]+v[2]*p[2]-p[3];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=D(a),db=D(b);(da<=0?I:O).push(a);if(da<=0!=db<=0){const m=mix(a,b,da/(da-db));I.push(m);O.push(m)}}return[I,O]};
-for(let t=0;t<n;t+=3){const a=ix?ix[t]:t,b=ix?ix[t+1]:t+1,c=ix?ix[t+2]:t+2,A3=a*3,B3=b*3,C3=c*3,za=P_[A3+2],zb=P_[B3+2],zc=P_[C3+2];if(za<Z0&&zb<Z0&&zc<Z0||za>Z1&&zb>Z1&&zc>Z1||P_[A3]<X0&&P_[B3]<X0&&P_[C3]<X0||P_[A3]>X1&&P_[B3]>X1&&P_[C3]>X1||P_[A3+1]<Y0&&P_[B3+1]<Y0&&P_[C3+1]<Y0||P_[A3+1]>Y1&&P_[B3+1]>Y1&&P_[C3+1]>Y1){if(kp)keep.push(a,b,c);continue}const mn=[0,0,0],mxx=[0,0,0];for(let i=0;i<3;i++){const x=P_[a*3+i]+off[i],y=P_[b*3+i]+off[i],z=P_[c*3+i]+off[i];mn[i]=Math.min(x,y,z);mxx[i]=Math.max(x,y,z)}let L=null;for(const q of cells){const B=q.bb;if(mn[0]>B[3]||mxx[0]<B[0]||mn[1]>B[4]||mxx[1]<B[1]||mn[2]>B[5]||mxx[2]<B[2])continue;if(flt&&!flt(ar[1],a))continue;if(!L)L=[[get(a),get(b),get(c)]];const M=[];for(const poly of L){let r=poly;const o=[];for(const p of q.p){if(r.length<3)break;const[I,O]=split(r,p);if(O.length>2)o.push(O);r=I}if(r.length<3)M.push(poly);else{hit++;M.push(...o);if(keepIn)IN.push(r)}}L=M;if(!L.length)break}if(!L){if(kp)keep.push(a,b,c)}else if(kp)for(const p of L)add.push(p)}
+for(let t=0;t<n;t+=3){if(t%18432==18429)yield;const a=ix?ix[t]:t,b=ix?ix[t+1]:t+1,c=ix?ix[t+2]:t+2,A3=a*3,B3=b*3,C3=c*3,za=P_[A3+2],zb=P_[B3+2],zc=P_[C3+2];if(za<Z0&&zb<Z0&&zc<Z0||za>Z1&&zb>Z1&&zc>Z1||P_[A3]<X0&&P_[B3]<X0&&P_[C3]<X0||P_[A3]>X1&&P_[B3]>X1&&P_[C3]>X1||P_[A3+1]<Y0&&P_[B3+1]<Y0&&P_[C3+1]<Y0||P_[A3+1]>Y1&&P_[B3+1]>Y1&&P_[C3+1]>Y1){if(kp)keep.push(a,b,c);continue}const mn=[0,0,0],mxx=[0,0,0];for(let i=0;i<3;i++){const x=P_[a*3+i]+off[i],y=P_[b*3+i]+off[i],z=P_[c*3+i]+off[i];mn[i]=Math.min(x,y,z);mxx[i]=Math.max(x,y,z)}let L=null;for(const q of cells){const B=q.bb;if(mn[0]>B[3]||mxx[0]<B[0]||mn[1]>B[4]||mxx[1]<B[1]||mn[2]>B[5]||mxx[2]<B[2])continue;if(flt&&!flt(ar[1],a))continue;if(!L)L=[[get(a),get(b),get(c)]];const M=[];for(const poly of L){let r=poly;const o=[];for(const p of q.p){if(r.length<3)break;const[I,O]=split(r,p);if(O.length>2)o.push(O);r=I}if(r.length<3)M.push(poly);else{hit++;M.push(...o);if(keepIn)IN.push(r)}}L=M;if(!L.length)break}if(!L){if(kp)keep.push(a,b,c)}else if(kp)for(const p of L)add.push(p)}
 if(!hit)return null;if(keepIn==2)return{IN};let m=0;for(const q of add)m+=q.length;const R_=new THREE.BufferGeometry(),o=ks.map((k,j)=>{const f=new Float32Array((N+m)*sz[j]);f.set(ar[j].length>N*sz[j]?ar[j].subarray(0,N*sz[j]):ar[j]);return f});let w=N;for(const q of add){for(let i=2;i<q.length;i++)keep.push(w,w+i-1,w+i);for(const v of q){let c=0;ks.forEach((k,j)=>{for(let e=0;e<sz[j];e++,c++)o[j][w*sz[j]+e]=v[c]-(j==0?off[e]:0)});w++}}ks.forEach((k,j)=>R_.setAttribute(k,new THREE.BufferAttribute(o[j],sz[j])));R_.setIndex(new THREE.BufferAttribute(Uint32Array.from(keep),1));return{G:R_,IN}}
 /* 鋸齒斷面：沿 ax 軸分段，切掉 cut 軸上超過折線的一側（sg 為方向） */
 function jag(r,ax,a0,a1,cut,sg,c0,c1,am,lim){const n=Math.max(4,Math.min(11,Math.round((a1-a0)/.34))),pt=[];for(let i=0;i<=n;i++)pt.push([a0+(a1-a0)*(i+(i&&i<n?(r()-.5)*.6:0))/n,(c0+(c1-c0)*i/n)+am*((r()*2-1)*1.15+(r()<.22?-sg*1.5:0))]);const C=[];for(let i=0;i<n;i++){const[u,p]=pt[i],[v,q]=pt[i+1],k=(q-p)/(v-u),A=[0,0,0,-u],B=[0,0,0,v],D=[0,0,0,0];A[ax]=-1;B[ax]=1;D[cut]=-sg;D[ax]=sg*k;D[3]=-sg*(p-k*u);const bb=lim.slice();bb[ax]=u;bb[ax+3]=v;if(sg>0)bb[cut]=Math.min(p,q);else bb[cut+3]=Math.max(p,q);const pl=[A,B,D];for(let j=0;j<3;j++)if(j!=ax){for(const s of[0,1]){if(j==cut&&(sg>0)==(s==0))continue;const w=[0,0,0,s?lim[j+3]:-lim[j]];w[j]=s?1:-1;pl.push(w)}}C.push({p:pl,bb,e:[[u,p],[v,q]]})}return C}
@@ -4056,31 +4085,33 @@ const sub_=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot_=(a,b)=>a[0]*b[0]+a[1]*b[1
 const frm=d=>{let b=[0,0,-1];const k=dot_(b,d);b=Math.abs(k)>.9?[0,-1,0]:sub_(b,[d[0]*k,d[1]*k,d[2]*k]);b=nrz(b);const e=dot_(b,d);b=nrz(sub_(b,[d[0]*e,d[1]*e,d[2]*e]));return[crs(b,d),b]};
 const prism=(c,d,pts,dn,up)=>{const[t1,t2]=frm(d),p=[],W=pts.map(([a,b])=>pnt(c,t1,a,t2,b)),n=W.length;let cs_=0;for(let i=0;i<n;i++){const[a,b]=pts[i],[e,f]=pts[(i+1)%n];cs_+=a*f-e*b}for(let i=0;i<n;i++){const[a,b]=pts[i],[e,f]=pts[(i+1)%n];let nx=f-b,ny=a-e;if(cs_<0){nx=-nx;ny=-ny}const l=Math.hypot(nx,ny)||1,N=nrz(pnt([0,0,0],t1,nx/l,t2,ny/l));p.push([...N,dot_(N,W[i])])}p.push([...d,dot_(d,c)+up],[-d[0],-d[1],-d[2],-dot_(d,c)+dn]);const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const w of W)for(const s of[up,-dn])for(let j=0;j<3;j++){const v=w[j]+d[j]*s;bb[j]=Math.min(bb[j],v);bb[j+3]=Math.max(bb[j+3],v)}return{p,bb,W,t1,t2}};
 /* 收集三角形供挑選損傷位置 */
-function survey(o,key){const ud=o.userData;if(ud.sv0)return ud.sv0;const M_=[],cs=new Map((ud.cs||[]).map(c=>[c.o,c])),B=[0,1e9,-1e9];for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position||m.userData.skip)continue;const G=m.userData.g0||(m.userData.g0=m.geometry),c=cs.get(m),gl=!!m.userData.gl,sk=!!m.material.map&&!m.material.transparent&&!!G.attributes.normal,bs=!!(m.material.transparent&&!gl)||!!m.material.isMeshBasicMaterial||!!m.material.basic||(ud.ab||[]).includes(m)||(ud.rot||[]).includes(m);M_.push({m,G,c,t:c?c.t:'',gl,sk,bs});if(!bs){const p=G.attributes.position;for(let i=0;i<p.count;i+=2){const z=p.getZ(i)+m.position.z;B[0]=Math.max(B[0],Math.abs(p.getX(i)+m.position.x));B[1]=Math.min(B[1],z);B[2]=Math.max(B[2],z)}}}
-const rud=(ud.cs||[]).filter(c=>c.t=='r').map(c=>{const g=c.o.userData.g0||c.o.geometry,p=g.attributes.position,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],O=c.o.position;for(let i=0;i<p.count;i++)[p.getX(i)+O.x,p.getY(i)+O.y,p.getZ(i)+O.z].forEach((v,j)=>{b[j]=Math.min(b[j],v);b[j+3]=Math.max(b[j+3],v)});return b});const fy=rud.length?Math.min(...rud.map(b=>b[1]))+.12:1e9,sv_z=rud.length?Math.max(...rud.map(b=>b[5]))+(S[key]||[15])[0]*.24:0,zf=zoneFn(key,...B),Z={};for(const k of[...DK,'glass','fin'])Z[k]={T:[],b:[1e9,1e9,1e9,-1e9,-1e9,-1e9],a:0};const yT=[-1e9,0];for(const q of M_){if(q.bs||!q.sk&&!q.gl)continue;const p=q.G.attributes.position.array,nn=q.G.attributes.normal&&q.G.attributes.normal.array,col=q.G.attributes.color&&q.G.attributes.color.array,ix=q.G.index?q.G.index.array:null,n=ix?ix.length:p.length/3,O=[q.m.position.x,q.m.position.y,q.m.position.z];for(let t=0;t<n;t+=3){const i=[0,1,2].map(j=>(ix?ix[t+j]:t+j)*3),v=i.map(j=>[p[j]+O[0],p[j+1]+O[1],p[j+2]+O[2]]),c=[0,1,2].map(j=>(v[0][j]+v[1][j]+v[2][j])/3);if(!isFinite(c[0]+c[1]+c[2]))continue;let k=q.gl?'glass':zf(c[0],c[2],q.t);if(!q.gl&&c[1]>fy&&c[2]<sv_z&&k!='lw'&&k!='rw')k='tail';const z=Z[k],ar=Math.hypot(...crs(sub_(v[1],v[0]),sub_(v[2],v[0])))/2;if(!z||!(ar>0))continue;for(const w of v)for(let j=0;j<3;j++){z.b[j]=Math.min(z.b[j],w[j]);z.b[j+3]=Math.max(z.b[j+3],w[j])}const N_=nn?nrz([nn[i[0]]+nn[i[1]]+nn[i[2]],nn[i[0]+1]+nn[i[1]+1]+nn[i[2]+1],nn[i[0]+2]+nn[i[1]+2]+nn[i[2]+2]]):[0,1,0],lit=!col||q.gl||col[i[0]]>.6;if(lit&&ar>2e-4){z.a+=ar;z.T.push({v,N:N_,A:z.a})}}}
-return ud.sv0={M:M_,Z,rud,B}}
+const survey=(o,key)=>drain(surveyG(o,key)),SVC=new Map();function*surveyG(o,key){const ud=o.userData;if(ud.sv0)return ud.sv0;const pk=ud.pk,H=pk&&SVC.get(pk),M_=[],cs=new Map((ud.cs||[]).map(c=>[c.o,c])),B=[0,1e9,-1e9];for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position||m.userData.skip)continue;const G=m.userData.g0||(m.userData.g0=m.geometry),c=cs.get(m),gl=!!m.userData.gl,sk=!!m.material.map&&!m.material.transparent&&!!G.attributes.normal,bs=!!(m.material.transparent&&!gl)||!!m.material.isMeshBasicMaterial||!!m.material.basic||(ud.ab||[]).includes(m)||(ud.rot||[]).includes(m);M_.push({m,G,c,t:c?c.t:'',gl,sk,bs});if(!bs&&!H){const p=G.attributes.position;for(let i=0;i<p.count;i+=2){const z=p.getZ(i)+m.position.z;B[0]=Math.max(B[0],Math.abs(p.getX(i)+m.position.x));B[1]=Math.min(B[1],z);B[2]=Math.max(B[2],z)}}}
+if(H)return ud.sv0={M:M_,...H};yield;const rud=(ud.cs||[]).filter(c=>c.t=='r').map(c=>{const g=c.o.userData.g0||c.o.geometry,p=g.attributes.position,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],O=c.o.position;for(let i=0;i<p.count;i++)[p.getX(i)+O.x,p.getY(i)+O.y,p.getZ(i)+O.z].forEach((v,j)=>{b[j]=Math.min(b[j],v);b[j+3]=Math.max(b[j+3],v)});return b});const fy=rud.length?Math.min(...rud.map(b=>b[1]))+.12:1e9,sv_z=rud.length?Math.max(...rud.map(b=>b[5]))+(S[key]||[15])[0]*.24:0,zf=zoneFn(key,...B),Z={};for(const k of[...DK,'glass','fin'])Z[k]={T:[],b:[1e9,1e9,1e9,-1e9,-1e9,-1e9],a:0};const yT=[-1e9,0];for(const q of M_){if(q.bs||!q.sk&&!q.gl)continue;const p=q.G.attributes.position.array,nn=q.G.attributes.normal&&q.G.attributes.normal.array,col=q.G.attributes.color&&q.G.attributes.color.array,ix=q.G.index?q.G.index.array:null,n=ix?ix.length:p.length/3,O=[q.m.position.x,q.m.position.y,q.m.position.z];for(let t=0;t<n;t+=3){if(t%6144==6141)yield;const i=[0,1,2].map(j=>(ix?ix[t+j]:t+j)*3),v=i.map(j=>[p[j]+O[0],p[j+1]+O[1],p[j+2]+O[2]]),c=[0,1,2].map(j=>(v[0][j]+v[1][j]+v[2][j])/3);if(!isFinite(c[0]+c[1]+c[2]))continue;let k=q.gl?'glass':zf(c[0],c[2],q.t);if(!q.gl&&c[1]>fy&&c[2]<sv_z&&k!='lw'&&k!='rw')k='tail';const z=Z[k],ar=Math.hypot(...crs(sub_(v[1],v[0]),sub_(v[2],v[0])))/2;if(!z||!(ar>0))continue;for(const w of v)for(let j=0;j<3;j++){z.b[j]=Math.min(z.b[j],w[j]);z.b[j+3]=Math.max(z.b[j+3],w[j])}const N_=nn?nrz([nn[i[0]]+nn[i[1]]+nn[i[2]],nn[i[0]+1]+nn[i[1]+1]+nn[i[2]+1],nn[i[0]+2]+nn[i[1]+2]+nn[i[2]+2]]):[0,1,0],lit=!col||q.gl||col[i[0]]>.6;if(lit&&ar>2e-4){z.a+=ar;z.T.push({v,N:N_,A:z.a})}}}
+/* 全部三角形排進格子，供射線查詢 */let nT=0,w=0;const gb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const k in Z){nT+=Z[k].T.length;for(let j=0;j<3;j++){gb[j]=Math.min(gb[j],Z[k].b[j]-.01);gb[j+3]=Math.max(gb[j+3],Z[k].b[j+3]+.01)}}const gA=new Float32Array(nT*9);for(const k in Z)for(const t of Z[k].T)for(const v of t.v){gA[w++]=v[0];gA[w++]=v[1];gA[w++]=v[2]}yield;const D={Z,rud,B,oc:new Map(),G:yield*triGrid(gA,new Uint8Array(nT),[''],gb)};if(pk){SVC.set(pk,D);if(SVC.size>8)SVC.delete(SVC.keys().next().value)}return ud.sv0={M:M_,...D}}
 /* 在部位表面依面積隨機取點 */
 function open_(sv,p,d){const c=sv.oc||(sv.oc=new Map()),k=p[0]*1e3+p[1]*7+p[2];if(!c.has(k))c.set(k,openQ(sv,p,d));return c.get(k)}
 /* 背面 0.4 公尺內就有另一層蒙皮＝薄翼面，破洞會貫穿 */
 const thin_=(sv,p,d)=>!openQ(sv,p,[-d[0],-d[1],-d[2]],.42);
-function openQ(sv,p,d,mx=2.4){for(const k in sv.Z)for(const t of sv.Z[k].T){const[a,b,c]=t.v,s0=(a[0]-p[0])**2+(a[1]-p[1])**2+(a[2]-p[2])**2;if(s0>9)continue;const u=sub_(b,a),w=sub_(c,a),h=crs(d,w),q=dot_(u,h);if(Math.abs(q)<1e-9)continue;const f=1/q,e=sub_(p,a),x=f*dot_(e,h);if(x<0||x>1)continue;const g=crs(e,u),y=f*dot_(d,g);if(y<0||x+y>1)continue;const l=f*dot_(w,g);if(l>.02&&l<mx&&(mx>1?l>.06:1))return false}return true}
+function openQ(sv,p,d,mx=2.4){const e=mx>1?.06:.02;return!hitSeg(sv.G,{x:p[0]+d[0]*e,y:p[1]+d[1]*e,z:p[2]+d[2]*e},{x:p[0]+d[0]*mx,y:p[1]+d[1]*mx,z:p[2]+d[2]*mx})}
 function pick(z,r,f,sv){if(!z||!z.T.length)return null;let tr=0;for(let k=0;k<70;k++){const x=r()*z.a;let a=0,b=z.T.length-1;while(a<b){const m=a+b>>1;z.T[m].A<x?a=m+1:b=m}const t=z.T[a],u=Math.sqrt(r()),v=r(),p=[0,1,2].map(j=>t.v[0][j]*(1-u)+t.v[1][j]*u*(1-v)+t.v[2][j]*u*v);if((!f||f(p,t.N))&&(!sv||tr++>7||open_(sv,p,t.N)))return tr>8?null:{p,d:t.N}}return null}
 /* 依等級建立毀損外觀 */
-/* 可變翼：先轉回全展開姿態計算，再恢復 */
-function wreckSkin(u,key,lv){const vg=u.o.userData.vg,a=vg?vg.a:0;if(vg)vg.set(0);try{return wreckSk0(u,key,lv)}finally{if(vg)vg.set(a)}}
-function wreckSk0(u,key,lv){const o=u.o,sv=survey(o,key),Z=sv.Z,ud=o.userData,seed=ud.dsd||(ud.dsd=1+Math.random()*1e6|0),isP=u==P,OP=ud.dmP={};
-if(isP&&!ud.cut&&CG&&!CG.glb&&CG.key==P.d.s){for(const q of sv.M)q.m.geometry=q.G;ud.cut=cutPlane(o);ud.cutOn=false;cutFor=o}const was=!!ud.cutOn;if(isP&&was)xtSet(false);
-const oldC=ud.dmC||{c:{},b:[]},newC=ud.dmC={c:{},b:[]};let cK='';const cells={skin:[],glass:[],e:null,eM:null},DC=[[],[]],SP=[[],[]],GLW=[],pits=[],HD=[],inZ=k=>k=='tank'||k=='cock'||k=='radar'?1:0,Lv=Object.fromEntries(DK.map((k,i)=>[k,+lv[i]]));
+/* 分兩段：先算（可以分成很多小段，不動到畫面上的模型），全部算完才一次換上去。
+   可變翼每一小段都先轉回全展開姿態，算完再恢復 */
+function*wreckG(u,key,lv){const g=wreckSk0(u,key,lv),vg=u.o.userData.vg;for(;;){const a=vg?vg.a:0;if(vg)vg.set(0);let r;try{r=g.next()}finally{if(vg)vg.set(a)}if(r.done)return r.value;yield}}
+const wreckSkin=(u,key,lv)=>drain(wreckG(u,key,lv));
+function*wreckSk0(u,key,lv){const o=u.o,sv=yield*surveyG(o,key),Z=sv.Z,ud=o.userData,seed=ud.dsd||(ud.dsd=1+Math.random()*1e6|0),isP=u==P,OP={};
+if(isP&&!ud.cut&&CG&&!CG.glb&&CG.key==P.d.s){for(const q of sv.M)q.m.geometry=q.G;ud.cut=cutPlane(o);ud.cutOn=false;cutFor=o}
+const oldC=ud.dmC||{c:{},b:[]},newC={c:{},b:[]};let cK='';const cells={skin:[],glass:[],e:null,eM:null},DC=[[],[]],SP=[[],[]],GLW=[],pits=[],HD=[],inZ=k=>k=='tank'||k=='cock'||k=='radar'?1:0,Lv=Object.fromEntries(DK.map((k,i)=>[k,+lv[i]]));
 const box=(G,a,b,c)=>{for(const[i,j,k,l,s]of[[0,1,3,2,.8],[4,5,7,6,1],[0,1,5,4,.9],[2,3,7,6,.7],[0,2,6,4,.85],[1,3,7,5,.85]]){const v=q=>[q&1?b[0]:a[0],q&2?b[1]:a[1],q&4?b[2]:a[2]];G.push([[v(i),v(j),v(k),v(l)],c.map(w=>w*s)])}},AL=[.42,.43,.44],DR=[.02,.019,.018],GP=[.16,.17,.12];
 let dn=0;const decal=(z,at,d,R_,i,opt={})=>DC[z].push({at,d,R:R_,i,id:cK+(dn++),...opt});
-for(const k of DK){dn=0;const n=Lv[k];cK=k+n+'_';const r=rngS(seed+k.charCodeAt(0)*977+k.length*131),z=Z[k],ri=(a,b)=>a+(r()*(b-a+1)|0);if(!n||!z||!z.T.length)continue;const wg=k=='lw'||k=='rw',sg=k=='lw'?1:-1,zi=inZ(k),hx=!!HX[key];let xt=0,xr=1e9;if(wg){xt=Math.max(Math.abs(z.b[0]),Math.abs(z.b[3]));for(const t of z.T)for(const v of t.v)xr=Math.min(xr,Math.abs(v[0]))}
+for(const k of DK){dn=0;const n=Lv[k];cK=k+n+'_';const r=rngS(seed+k.charCodeAt(0)*977+k.length*131),z=Z[k],ri=(a,b)=>a+(r()*(b-a+1)|0);if(!n||!z||!z.T.length)continue;yield;const wg=k=='lw'||k=='rw',sg=k=='lw'?1:-1,zi=inZ(k),hx=!!HX[key];let xt=0,xr=1e9;if(wg){xt=Math.max(Math.abs(z.b[0]),Math.abs(z.b[3]));for(const t of z.T)for(const v of t.v)xr=Math.min(xr,Math.abs(v[0]))}
 const nT=z.b[5],nC=k=='radar'&&!hx&&n>2?nT-(S[key]||[15])[0]*.125*(n>3?1:.68):1e9,F0=k=='tail'&&n>2?(sv.rud.length?Math.min(...sv.rud.map(b=>b[1])):z.b[4]*.5):0,yC=k=='tail'&&n>2?F0+(z.b[4]-F0)*(n>3?.3:.58)-.3:1e9,xc=wg?offPod(key,xr+(xt-xr)*(n>3?.44:.73)):0,ok=wg?(p,N)=>Math.abs(N[1])>.55&&(n<3||Math.abs(p[0])<xc-.45)&&Math.abs(p[0])>xr+.25:k=='tail'?(p,N)=>Math.abs(N[2])<.6&&p[1]<yC:(p,N)=>Math.abs(N[2])<.45&&N[1]>-.75&&p[2]<nC-.35;
 const spot_=()=>{const q=pick(z,r,ok,wg?null:sv)||(n<3?pick(z,r):null);if(!q)return null;if(wg)q.d=[0,Math.sign(q.d[1])||1,0];return q},scl=cl((S[key]||[15])[0]/15,.75,1.35);
 /* 第一級：彈孔 */
-for(let i=0;i<2+(n>1?2:0);i++){const q=spot_();if(!q)continue;const R_=(.55+r()*.35)*scl;decal(zi,q.p,q.d,R_,ri(0,3),{a:r()*6.28});if(wg)decal(zi,q.p,[0,-q.d[1],0],R_,ri(0,3),{a:r()*6.28})}
+for(let i=0;i<2+(n>1?2:0);i++){yield;const q=spot_();if(!q)continue;const R_=(.55+r()*.35)*scl;decal(zi,q.p,q.d,R_,ri(0,3),{a:r()*6.28});if(wg)decal(zi,q.p,[0,-q.d[1],0],R_,ri(0,3),{a:r()*6.28})}
 /* 第二級以上：破洞、焦痕、掉漆 */
-if(n>1){const nh=n>2?2:1;for(let i=0;i<nh;i++){const q=spot_();if(!q)continue;const rr=(wg?.24:.21)*(1+.5*(n-2)*(i==0?1:.5))*scl*(.85+r()*.3),K=7,a0=r()*6.28,pts=[];for(let j=0;j<K;j++){const t=a0+(j+r()*.45)/K*6.283;pts.push([Math.cos(t)*rr*.85,Math.sin(t)*rr*1.25])}const thru=wg||k=='tail'&&thin_(sv,q.p,q.d),c=prism(q.p,q.d,pts,thru?.42:rr*.9,.3);if(wg)c.ch=1;(k=='cock'?cells.skin:cells.skin).push(c);pits.push({c,d:q.d,at:q.p,rr,thru,zi,k,hot:k=='eng'&&n>2,r:rngS(seed+i*7+k.length)});(OP[k]=OP[k]||[]).push(q.p);decal(zi,pnt(q.p,frm(q.d)[1],rr*2.2),q.d,rr*(n>2?6.2:5),ri(4,7));decal(zi,q.p,q.d,rr*2.6,ri(12,13),{a:r()*6.28,b:1});if(thru)decal(zi,q.p,[-q.d[0],-q.d[1],-q.d[2]],rr*2.6,ri(12,13),{a:r()*6.28,b:1})}
-if(k=='tank'){const q=spot_();if(q)decal(zi,pnt(q.p,frm(q.d)[1],.5),q.d,1.15*scl,ri(8,9))}if(k=='eng'||n>2){for(let i=0;i<(k=='eng'?n:n>3?2:1);i++){const q=spot_();if(q){decal(zi,q.p,q.d,(k=='eng'?1.35:1)*scl,ri(14,15),{a:r()*6.28});if(wg)decal(zi,q.p,[0,-q.d[1],0],scl,ri(14,15),{a:r()*6.28})}}}}
+if(n>1){const nh=n>2?2:1;for(let i=0;i<nh;i++){yield;const q=spot_();if(!q)continue;const rr=(wg?.24:.21)*(1+.5*(n-2)*(i==0?1:.5))*scl*(.85+r()*.3),K=7,a0=r()*6.28,pts=[];for(let j=0;j<K;j++){const t=a0+(j+r()*.45)/K*6.283;pts.push([Math.cos(t)*rr*.85,Math.sin(t)*rr*1.25])}const thru=wg||k=='tail'&&thin_(sv,q.p,q.d),c=prism(q.p,q.d,pts,thru?.42:rr*.9,.3);if(wg)c.ch=1;(k=='cock'?cells.skin:cells.skin).push(c);pits.push({c,d:q.d,at:q.p,rr,thru,zi,k,hot:k=='eng'&&n>2,r:rngS(seed+i*7+k.length)});(OP[k]=OP[k]||[]).push(q.p);decal(zi,pnt(q.p,frm(q.d)[1],rr*2.2),q.d,rr*(n>2?6.2:5),ri(4,7));decal(zi,q.p,q.d,rr*2.6,ri(12,13),{a:r()*6.28,b:1});if(thru)decal(zi,q.p,[-q.d[0],-q.d[1],-q.d[2]],rr*2.6,ri(12,13),{a:r()*6.28,b:1})}
+if(k=='tank'){const q=spot_();if(q)decal(zi,pnt(q.p,frm(q.d)[1],.5),q.d,1.15*scl,ri(8,9))}if(k=='eng'||n>2){for(let i=0;i<(k=='eng'?n:n>3?2:1);i++){yield;const q=spot_();if(q){decal(zi,q.p,q.d,(k=='eng'?1.35:1)*scl,ri(14,15),{a:r()*6.28});if(wg)decal(zi,q.p,[0,-q.d[1],0],scl,ri(14,15),{a:r()*6.28})}}}}
 /* 第三級以上：斷裂 */
 if(n>2){if(wg&&xt-xr>.7){let a=1e9,b=-1e9;for(const t of z.T)for(const v of t.v)if(Math.abs(v[0])>xc-.35){a=Math.min(a,v[2]);b=Math.max(b,v[2])}if(b-a>.3){const C=jag(r,2,a-.75,b+.3,0,sg,sg*xc,sg*(xc+(xt-xr)*.05*(r()-.5)),.13*scl,sg>0?[0,z.b[1]-1.3,a-.8,xt+1,z.b[4]+1.3,b+.4]:[-xt-1,z.b[1]-1.3,a-.8,0,z.b[4]+1.3,b+.4]);C.forEach(c=>{c.br=k;c.ax=2;c.cut=0});cells.skin.push(...C);/* 翼下引擎艙隨斷翼一起脫落 */for(const[x_,r_]of(FS[key]&&FS[key].pz)||[])if(x_>xc){const lo=[sg>0?x_-r_:-x_-r_,z.b[1]-7,a-9],hi=[sg>0?x_+r_:-x_+r_,z.b[4]+3,b+12];cells.skin.push({br:k,nc:1,p:[0,1,2].flatMap(j=>{const u=[0,0,0,hi[j]],v=[0,0,0,-lo[j]];u[j]=1;v[j]=-1;return[u,v]}),bb:[...lo,...hi]})}HD.push({x:sg*(xc-.12),s:sg,z:[a-.8,b+1.6]});(OP[k]=OP[k]||[]).push([sg*xc,(z.b[1]+z.b[4])/2,(a+b)/2]);decal(0,[sg*(xc-.35),(z.b[1]+z.b[4])/2,(a+b)/2],[0,1,0],Math.min(1.7,(b-a)*.62),ri(14,15));decal(0,[sg*(xc-.35),(z.b[1]+z.b[4])/2,(a+b)/2],[0,-1,0],Math.min(1.7,(b-a)*.62),ri(14,15))}}
 if(k=='tail'){const F=sv.rud.length?sv.rud[r()*sv.rud.length|0]:null,yt=z.b[4],yb=F?F[1]:yt*.5,sx=F&&Math.abs((F[0]+F[3])/2)>.35?Math.sign(F[0]+F[3]):0,yc=yb+(yt-yb)*(n>3?.3:.58);let a=1e9,b=-1e9;for(const t of z.T)for(const v of t.v)if(v[1]>yc-.2&&(!sx||v[0]*sx>.1)){a=Math.min(a,v[2]);b=Math.max(b,v[2])}for(const f of sv.rud){a=Math.min(a,f[2])}b=Math.min(b+.2,-.4);if(b-a>.3){const C=jag(r,2,a-.15,b+.15,1,1,yc-.05,yc+.12,.11*scl,[sx>0?.1:-9,yc-1,a-.3,sx<0?-.1:9,yt+3,b+.3]);C.forEach(c=>{c.br=k;c.ax=2;c.cut=1});cells.skin.push(...C);(OP.tail=OP.tail||[]).push([F?(F[0]+F[3])/2:0,yc,(a+b)/2])}
@@ -4090,24 +4121,30 @@ if(k=='eng'){/* 噴口撕裂 */let zn=1e9;const nz_=sv.M.filter(q=>!q.sk&&!q.bs&
 /* 座艙罩 */
 if(k=='cock'&&Z.glass.T.length){const g=Z.glass;for(let i=0;i<n+1;i++){const q=pick(g,r,(p,N)=>N[1]>.12);if(q){decal(1,q.p,q.d,(.24+.09*n)*(.85+r()*.3),ri(10,11),{a:r()*6.28,g:1})}}if(n>2){const q=pick(g,r,(p,N)=>N[1]>.25&&Math.abs(N[2])<.75);if(q){const rr=n>3?.5:.3,pts=[];for(let j=0;j<8;j++){const t=(j+r()*.5)/8*6.283;pts.push([Math.cos(t)*rr*.8,Math.sin(t)*rr*1.3])}cells.glass.push(prism(q.p,q.d,pts,.5,.4))}}}}
 /* ---- 切割 ---- */
-const cut={},fall={},GN_=new Map(),apply=(G,m,q)=>{const off=[m.position.x,m.position.y,m.position.z];let C=q.gl?cells.glass:cells.skin;if(q.t=='e'||q.t=='r')C=cells.skin.filter(c=>q.t=='r'?c.br=='tail':!c.br&&!c.ch);if(q.m==cells.eM)C=[...C,...cells.e];if(cells.nz&&!q.gl&&!q.c)C=[...C,...cells.nz];if(!q.gl&&!q.sk)C=C.filter(c=>c.br||c.nz);if(!C.length)return[G,null];const R_=carve(G,off,C,1);return R_?[R_.G,R_.IN]:[G,null]};
-for(const q of sv.M){if(q.bs)continue;const[G,IN]=apply(q.G,q.m,q);GN_.set(q.m,G);if(IN&&q.sk)(fall.L=fall.L||[]).push([q,IN]);const old=q.m.geometry;if(old!==q.G&&old!==G)old.dispose();q.m.geometry=G}
-if(isP&&ud.cut)for(const e of ud.cut){if(e.hide||!GN_.has(e.m))continue;if(!e.b0)e.b0=e.b;const q=sv.M.find(q=>q.m==e.m);e.a=GN_.get(e.m);if(e.b!==e.b0)e.b.dispose();e.b=apply(e.b0,e.m,q)[0]}
-/* 斷裂處外側的燈號、標誌與掛架一併消失 */
-for(const q of sv.M)if(q.bs&&!(ud.ab||[]).includes(q.m)&&!(ud.rot||[]).includes(q.m)){const g=q.G.attributes.position;let x=0,z_=0;for(let i=0;i<g.count;i++){x+=g.getX(i)/g.count;z_+=g.getZ(i)/g.count}const px_=q.m.position.x+(q.m.rotation&&Math.abs(q.m.quaternion.w)>.99?x:0),h=HD.some(h=>px_*h.s>Math.abs(h.x)-(q.m.material.map?.6:0));if(h!=!!q.m.userData.dh){q.m.userData.dh=h;q.m.visible=!h}}
-for(const s of[...(ud.st||[]),...(FS[key]&&FS[key].pz?ud.rot||[]:[])]){const h=HD.some(h=>s.position.x*h.s>Math.abs(h.x)-.05);if(h&&!s.userData.dh&&(s.visible||s.userData.n)){s.userData.dv=s.visible;s.visible=false;s.userData.dh=1;stLost(o,s,-1)}else if(!h&&s.userData.dh){s.visible=s.userData.dv!==false;s.userData.dh=0;stLost(o,s,1)}}
+const fall={},GN_=new Map(),CB=[],apply=function*(G,m,q){const off=[m.position.x,m.position.y,m.position.z];let C=q.gl?cells.glass:cells.skin;if(q.t=='e'||q.t=='r')C=cells.skin.filter(c=>q.t=='r'?c.br=='tail':!c.br&&!c.ch);if(q.m==cells.eM)C=[...C,...cells.e];if(cells.nz&&!q.gl&&!q.c)C=[...C,...cells.nz];if(!q.gl&&!q.sk)C=C.filter(c=>c.br||c.nz);if(!C.length)return[G,null];const R_=yield*carve(G,off,C,1);return R_?[R_.G,R_.IN]:[G,null]};
+for(const q of sv.M){if(q.bs)continue;yield;const[G,IN]=yield*apply(q.G,q.m,q);GN_.set(q.m,G);if(IN&&q.sk)(fall.L=fall.L||[]).push([q,IN])}
+if(isP&&ud.cut)for(const e of ud.cut){if(e.hide||!GN_.has(e.m))continue;CB.push([e,(yield*apply(e.b0||e.b,e.m,sv.M.find(q=>q.m==e.m)))[0]])}
+yield;
 /* ---- 內部結構：斷面封口、翼樑、破洞內壁與翻起的金屬 ---- */
 const all=(fall.L||[]).flatMap(([q,I])=>I);for(const c of[...cells.skin,...(cells.e||[])]){if(!c.br||c.nc)continue;const[[u0,p0],[u1,p1]]=c.e,oth=3-c.ax-c.cut;let a=1e9,b=-1e9;for(const poly of all)for(const v of poly){if(v[c.ax]<u0-.03||v[c.ax]>u1+.03)continue;const e=p0+(p1-p0)*(v[c.ax]-u0)/(u1-u0);if(Math.abs(v[c.cut]-e)<.03){a=Math.min(a,v[oth]);b=Math.max(b,v[oth])}}if(b-a<.004||b-a>1.1)continue;const pt=(u,p,w)=>{const v=[0,0,0];v[c.ax]=u;v[c.cut]=p;v[oth]=w;return v};const G=SP[0];G.push([[pt(u0,p0,a),pt(u1,p1,a),pt(u1,p1,b),pt(u0,p0,b)],DR]);const um=(u0+u1)/2,pm_=(p0+p1)/2,s=c.p[2][c.cut]<0?1:-1,l=.05+((um*37%1+1)%1)*.17;if(Math.round(um/.34)%2==0){const lo=[0,0,0],hi=[0,0,0];lo[c.ax]=um-.022;hi[c.ax]=um+.022;lo[c.cut]=Math.min(pm_-s*.05,pm_+s*l);hi[c.cut]=Math.max(pm_-s*.05,pm_+s*l);lo[oth]=a+(b-a)*.18;hi[oth]=b-(b-a)*.18;box(G,lo,hi,GP)}}
-const k_pod=!!(FS[key]&&FS[key].pod)||key=='meteor';for(const t of pits){const{c,d,rr,thru,zi,r}=t,G=SP[zi],n=c.W.length,near=(w)=>{let bd=1e9,h=0;for(const p of all)for(const v of p){const e=sub_(v,w),k=dot_(e,d),q=e[0]*e[0]+e[1]*e[1]+e[2]*e[2]-k*k;if(Math.abs(k)<.34&&q<bd-1e-5&&dot_(v.slice(3,6),d)>-.1){bd=q;h=k}}return bd<.02?h:0},H0=c.W.map(near),rim=c.W.map((w,i)=>pnt(w,d,H0[i]+.004)),mn=Math.min(...H0);
+const k_pod=!!(FS[key]&&FS[key].pod)||key=='meteor';for(const t of pits){yield;const{c,d,rr,thru,zi,r}=t,G=SP[zi],n=c.W.length,near=(w)=>{let bd=1e9,h=0;for(const p of all)for(const v of p){const e=sub_(v,w),k=dot_(e,d),q=e[0]*e[0]+e[1]*e[1]+e[2]*e[2]-k*k;if(Math.abs(k)<.34&&q<bd-1e-5&&dot_(v.slice(3,6),d)>-.1){bd=q;h=k}}return bd<.02?h:0},H0=c.W.map(near),rim=c.W.map((w,i)=>pnt(w,d,H0[i]+.004)),mn=Math.min(...H0);
 for(let i=0;i<n;i++){const j=(i+1)%n,ea=pnt(rim[i],sub_(rim[j],rim[i]),.1),eb=pnt(rim[i],sub_(rim[j],rim[i]),.9),mid=pnt(rim[i],sub_(rim[j],rim[i]),.3+r()*.4),out=nrz(sub_(mid,pnt(t.at,d,dot_(sub_(mid,t.at),d)))),k=rr*(thru?.12+r()*.22:.16+r()*.3);G.push([[ea,eb,pnt(mid,out,k*.45,d,k*(thru?.3+r()*.8:.15+r()*.5))],r()<.3?[.34,.345,.35]:[.13,.13,.13]])}
 if(!thru){const dp=mn-rr*(k_pod&&t.k=='eng'?.2:.62),fl=c.W.map(w=>pnt(t.at,sub_(w,t.at),.92,d,dp));for(let i=0;i<n;i++){const j=(i+1)%n;G.push([[rim[i],rim[j],fl[j],fl[i]],i%2?[.055,.053,.05]:[.09,.088,.08]])}G.push([fl,DR]);for(const e of[-.42,.0,.42]){const a=pnt(t.at,c.t1,e*rr-.014,d,dp+.03),L_=rr*1.15*Math.sqrt(1-e*e*.8);G.push([[pnt(a,c.t2,-L_),pnt(a,c.t2,L_),pnt(a,c.t2,L_,c.t1,.03),pnt(a,c.t2,-L_,c.t1,.03)],AL.map(v=>v*.26)])}G.push([[pnt(t.at,c.t1,-rr*.8,c.t2,-.02,d,dp+.06),pnt(t.at,c.t1,rr*.8,c.t2,-.02,d,dp+.06),pnt(t.at,c.t1,rr*.8,c.t2,.03,d,dp+.06),pnt(t.at,c.t1,-rr*.8,c.t2,.03,d,dp+.06)],GP.map(v=>v*.5)]);if(t.hot&&!k_pod)GLW.push(fl.map(v=>pnt(t.at,sub_(v,t.at),.62,d,.02+dp*.38)))}}
 /* ---- 貼花 ---- */
 const mk=(L,mat_,uv)=>{let nv=0,ni=0;for(const[p]of L){nv+=p.length;ni+=(p.length-2)*3}if(!nv)return null;const P_=new Float32Array(nv*3),N_=new Float32Array(nv*3),C_=new Float32Array(uv?nv*2:nv*3),I=new Uint32Array(ni);let v=0,w=0;for(const[p,c]of L){let nn=null;if(!uv)nn=nrz(crs(sub_(p[1],p[0]),sub_(p[2],p[0])));p.forEach((q,i)=>{P_.set(q.slice(0,3),(v+i)*3);N_.set(uv?q.slice(3,6):nn,(v+i)*3);uv?C_.set(c[i],(v+i)*2):C_.set(c,(v+i)*3)});for(let i=2;i<p.length;i++){I[w++]=v;I[w++]=v+i-1;I[w++]=v+i}v+=p.length}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P_,3));G.setAttribute('normal',new THREE.BufferAttribute(N_,3));G.setAttribute(uv?'uv':'color',new THREE.BufferAttribute(C_,uv?2:3));G.setIndex(new THREE.BufferAttribute(I,1));const m=mesh(G,mat_,o);m.userData.skip=true;if(uv)m.renderOrder=3;else m.castShadow=m.receiveShadow=true;return m};
-(ud.dmX||[]).forEach(m=>{o.remove(m);m.geometry.dispose()});const X_=ud.dmX=[];const sg_=c=>c.bb.map(v=>Math.round(v*50)).join();for(const c of[...cells.skin,...cells.glass,...(cells.e||[]),...(cells.nz||[])])newC.b.push([sg_(c),c.bb]);const oS=new Set(oldC.b.map(a=>a[0])),nS=new Set(newC.b.map(a=>a[0])),chg=[...newC.b.filter(a=>!oS.has(a[0])),...oldC.b.filter(a=>!nS.has(a[0]))].map(a=>a[1]);for(const z of[0,1]){const L=[];DC[z].sort((a,b)=>(a.b?1:0)-(b.b?1:0)).forEach((e,ei)=>{const R_=e.R,c=prism(e.at,e.d,[[-R_,-R_],[R_,-R_],[R_,R_],[-R_,R_]],Math.min(.75,R_*.8),.5),ca=Math.cos(e.a||0),sa=Math.sin(e.a||0),cu=(e.i%4)/4,cv_=(e.i>>2)/4,d=e.d,hc=oldC.c[e.id];if(hc&&!chg.some(b=>!(b[0]>c.bb[3]||b[3]<c.bb[0]||b[1]>c.bb[4]||b[4]<c.bb[1]||b[2]>c.bb[5]||b[5]<c.bb[2]))){newC.c[e.id]=hc;L.push(...hc);return}const MY=newC.c[e.id]=[];for(const q of sv.M){if(q.bs||(e.g?!q.gl:!q.sk||q.gl))continue;const g=GN_.get(q.m);if(!g.attributes.normal)continue;const R2=carve(g,[q.m.position.x,q.m.position.y,q.m.position.z],[c],2,(na,i)=>na[i*3]*d[0]+na[i*3+1]*d[1]+na[i*3+2]*d[2]>.03);if(!R2)continue;const lf=.007+ei*.0004;for(const p of R2.IN){const uv=p.map(v=>{const f=sub_(v,e.at);let a=dot_(f,c.t1)/R_,b=dot_(f,c.t2)/R_;{const w=1+Math.max(0,.62-(v[3]*d[0]+v[4]*d[1]+v[5]*d[2]))*2.6;a*=w;b*=w}[a,b]=[a*ca-b*sa,a*sa+b*ca];return[cu+(.5+cl(a,-1,1)*.485)/4,1-(cv_+(.5+cl(b,-1,1)*.485)/4)]});MY.push([p.map(v=>[v[0]+v[3]*lf,v[1]+v[4]*lf,v[2]+v[5]*lf,v[3],v[4],v[5]]),uv])}}L.push(...MY)});const a=mk(L,dmM,1),b=mk(SP[z],dsM,0);for(const m of[a,b])if(m){m.userData.z=z;X_.push(m)}}
+const X_=[],ML=[],sg_=c=>c.bb.map(v=>Math.round(v*50)).join();for(const c of[...cells.skin,...cells.glass,...(cells.e||[]),...(cells.nz||[])])newC.b.push([sg_(c),c.bb]);const oS=new Set(oldC.b.map(a=>a[0])),nS=new Set(newC.b.map(a=>a[0])),chg=[...newC.b.filter(a=>!oS.has(a[0])),...oldC.b.filter(a=>!nS.has(a[0]))].map(a=>a[1]);for(const z of[0,1]){const L=[];DC[z].sort((a,b)=>(a.b?1:0)-(b.b?1:0));for(let ei=0;ei<DC[z].length;ei++){const e=DC[z][ei],R_=e.R,c=prism(e.at,e.d,[[-R_,-R_],[R_,-R_],[R_,R_],[-R_,R_]],Math.min(.75,R_*.8),.5),ca=Math.cos(e.a||0),sa=Math.sin(e.a||0),cu=(e.i%4)/4,cv_=(e.i>>2)/4,d=e.d,hc=oldC.c[e.id];if(hc&&!chg.some(b=>!(b[0]>c.bb[3]||b[3]<c.bb[0]||b[1]>c.bb[4]||b[4]<c.bb[1]||b[2]>c.bb[5]||b[5]<c.bb[2]))){newC.c[e.id]=hc;L.push(...hc);continue}const MY=newC.c[e.id]=[];for(const q of sv.M){if(q.bs||(e.g?!q.gl:!q.sk||q.gl))continue;const g=GN_.get(q.m);if(!g.attributes.normal)continue;yield;const R2=yield*carve(g,[q.m.position.x,q.m.position.y,q.m.position.z],[c],2,(na,i)=>na[i*3]*d[0]+na[i*3+1]*d[1]+na[i*3+2]*d[2]>.03);if(!R2)continue;const lf=.007+ei*.0004;for(const p of R2.IN){const uv=p.map(v=>{const f=sub_(v,e.at);let a=dot_(f,c.t1)/R_,b=dot_(f,c.t2)/R_;{const w=1+Math.max(0,.62-(v[3]*d[0]+v[4]*d[1]+v[5]*d[2]))*2.6;a*=w;b*=w}[a,b]=[a*ca-b*sa,a*sa+b*ca];return[cu+(.5+cl(a,-1,1)*.485)/4,1-(cv_+(.5+cl(b,-1,1)*.485)/4)]});MY.push([p.map(v=>[v[0]+v[3]*lf,v[1]+v[4]*lf,v[2]+v[5]*lf,v[3],v[4],v[5]]),uv])}}L.push(...MY)}ML.push([z,L])}yield;
+/* ---- 全部算完，一次換上 ---- */
+if(u.hp<=0||ud.gone)return null;const was=!!ud.cutOn;if(isP&&was)xtSet(false);ud.dmP=OP;ud.dmC=newC;(ud.dmX||[]).forEach(m=>{o.remove(m);m.geometry.dispose()});ud.dmX=X_;
+for(const q of sv.M){if(!GN_.has(q.m))continue;const G=GN_.get(q.m),old=q.m.geometry;if(old!==q.G&&old!==G)old.dispose();q.m.geometry=G}
+for(const[e,g]of CB){if(!e.b0)e.b0=e.b;e.a=GN_.get(e.m);if(e.b!==e.b0&&e.b!==g)e.b.dispose();e.b=g}
+/* 斷裂處外側的燈號、標誌與掛架一併消失 */
+for(const q of sv.M)if(q.bs&&!(ud.ab||[]).includes(q.m)&&!(ud.rot||[]).includes(q.m)){const g=q.G.attributes.position;let x=0,z_=0;for(let i=0;i<g.count;i++){x+=g.getX(i)/g.count;z_+=g.getZ(i)/g.count}const px_=q.m.position.x+(q.m.rotation&&Math.abs(q.m.quaternion.w)>.99?x:0),h=HD.some(h=>px_*h.s>Math.abs(h.x)-(q.m.material.map?.6:0));if(h!=!!q.m.userData.dh){q.m.userData.dh=h;q.m.visible=!h}}
+for(const s of[...(ud.st||[]),...(FS[key]&&FS[key].pz?ud.rot||[]:[])]){const h=HD.some(h=>s.position.x*h.s>Math.abs(h.x)-.05);if(h&&!s.userData.dh&&(s.visible||s.userData.n)){s.userData.dv=s.visible;s.visible=false;s.userData.dh=1;stLost(o,s,-1)}else if(!h&&s.userData.dh){s.visible=s.userData.dv!==false;s.userData.dh=0;stLost(o,s,1)}}
+for(const[z,L]of ML)for(const m of[mk(L,dmM,1),mk(SP[z],dsM,0)])if(m){m.userData.z=z;X_.push(m)}
 if(GLW.length){const m=mk(GLW.map(p=>[p,[1,1,1]]),dgM,0);if(m){m.userData.z=0;m.castShadow=false;X_.push(m)}}
 ud.ml=null;if(isP&&was)xtSet(true);return fall.L||[]}
 /* 起飛時先算好，避免第一次中彈時卡頓 */
-around('go','毀損外觀',(next)=>{const q=P;next();if(!on||P===q||GLB['a:'+P.d.s])return;const key=ALIAS[P.d.s]||P.d.s;if(!FS[key]&&!HX[key])return;try{survey(P.o,key);if(!P.o.userData.cut&&CG&&!CG.glb&&CG.key==P.d.s){P.o.userData.cut=cutPlane(P.o);P.o.userData.cutOn=false;cutFor=P.o}}catch(e){console.warn('sv',e)}try{if(R.compile){const g=buildGeo([0,0,0,1,0,0,0,1,0],[0,0,1,0,0,1],[0,1,2]);g.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));const t=[dmM,dsM,dgM].map(m=>{const o=mesh(g,m,sc);o.receiveShadow=true;return o});R.compile(sc,cam);t.forEach(o=>sc.remove(o));g.dispose()}}catch(e){}});
+around('go','毀損外觀',(next)=>{const q=P;next();if(!on||P===q||GLB['a:'+P.d.s])return;const key=ALIAS[P.d.s]||P.d.s;if(!FS[key]&&!HX[key])return;try{const u=P;JOB.add('survey|'+P.d.s,()=>surveyG(u.o,key),1);if(!P.o.userData.cut&&CG&&!CG.glb&&CG.key==P.d.s){P.o.userData.cut=cutPlane(P.o);P.o.userData.cutOn=false;cutFor=P.o}}catch(e){console.warn('sv',e)}try{if(R.compile){const g=buildGeo([0,0,0,1,0,0,0,1,0],[0,0,1,0,0,1],[0,1,2]);g.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));const t=[dmM,dsM,dgM].map(m=>{const o=mesh(g,m,sc);o.receiveShadow=true;return o});R.compile(sc,cam);t.forEach(o=>sc.remove(o));g.dispose()}}catch(e){}});
 /* 復原 */
 function healSkin(u){const o=u.o,ud=o.userData;if(!ud.sv0)return;const was=!!ud.cutOn;if(was&&u==P)xtSet(false);for(const q of ud.sv0.M){if(q.m.geometry!==q.G){q.m.geometry.dispose();q.m.geometry=q.G}if(q.m.userData.dh){q.m.userData.dh=false;q.m.visible=true}}for(const e of ud.cut||[])if(e.b0){e.a=e.m.userData.g0;if(e.b!==e.b0)e.b.dispose();e.b=e.b0}(ud.dmX||[]).forEach(m=>{o.remove(m);m.geometry.dispose()});ud.dmX=[];ud.dmP=null;ud.dmC=null;ud.ml=null;for(const s of[...(ud.st||[]),...(ud.rot||[])])if(s.userData.dh){s.visible=true;s.userData.dh=0}if(was&&u==P)xtSet(true)}
 /* 飛散的碎片 */
@@ -4117,7 +4154,7 @@ const p=u.o.position;for(let i=0;i<18;i++)part(p,V(rnd(-14,14),rnd(-6,14),rnd(-1
 function debris(dt){for(let i=DBR.length;i--;){const q=DBR[i],p=q.o.position;q.t+=dt;q.v.y-=9.8*dt;q.v.multiplyScalar(Math.exp(-.42*dt));p.addScaledVector(q.v,dt);q.o.rotateX(q.w.x*dt);q.o.rotateY(q.w.y*dt);q.o.rotateZ(q.w.z*dt);if(q.t<3&&Math.random()<dt*22)part(p,V(rnd(-1,1),rnd(0,2),rnd(-1,1)),{L:rnd(.8,1.7),s0:.7,s1:rnd(3,5),a:.4,c:[.16,.15,.14],d:.8});if(q.t>14||p.y<ht(p.x,p.z)-1){sc.remove(q.o);q.o.geometry.dispose();DBR.splice(i,1)}}}
 /* 電腦敵機：沒有逐部位血量，命中時隨機累積到部位外觀 */
 before('hurt','毀損外觀',(u,n)=>{if(u.air&&u!=P&&!u.peer&&n>0&&u.hp>0&&u.d&&(FS[u.d.s]||HX[u.d.s]||FS[ALIAS[u.d.s]])){const d=u.dv||(u.dv=Object.fromEntries(DK.map(k=>[k,100])));for(let i=n>20?3:1;i--;){const k=!i&&HZ||DK[Math.random()*DK.length|0];d[k]=Math.max(0,d[k]-n*rnd(2.4,5))}}});
-let dmW=0;function dmTick(dt){dmW-=dt;debris(dt);const C=cam.position;for(const u of U){if(!u.air||u.hp<=0||!u.o||!u.d)continue;const key=ALIAS[u.d.s]||u.d.s,ud=u.o.userData;if(GLB['a:'+u.d.s]||!FS[key]&&!HX[key])continue;const s=u==P?P.dm&&dmStr(P.dm):u.peer?u.dmn:u.dv?dmStr(u.dv):null;if(!s)continue;const old=ud.dmK||'0000000';if(s!=old&&dmW<=0&&(u==P||u.o.position.distanceTo(C)<2600)){dmW=u==P?.35:.6;ud.dmK=s;try{if(s=='0000000')healSkin(u);else{const up=[...s].some((c,i)=>+c>+old[i]),f=wreckSkin(u,key,s);if(up&&f)shed(u,f,old,s)}}catch(e){console.warn('dmg',e);ud.dmX=ud.dmX||[]}}
+let dmW=0;function dmTick(dt){dmW-=dt;debris(dt);const C=cam.position;for(const u of U){if(!u.air||u.hp<=0||!u.o||!u.d)continue;const key=ALIAS[u.d.s]||u.d.s,ud=u.o.userData;if(GLB['a:'+u.d.s]||!FS[key]&&!HX[key])continue;const s=u==P?P.dm&&dmStr(P.dm):u.peer?u.dmn:u.dv?dmStr(u.dv):null;if(!s)continue;const old=ud.dmK||'0000000';if(s!=old&&dmW<=0&&!ud.dmQ&&(u==P||u.o.position.distanceTo(C)<2600)){dmW=u==P?.35:.6;if(s=='0000000'){ud.dmK=s;healSkin(u)}else if(!ud.dmQ){ud.dmK=s;const tk=ud.dmQ={};JOB.add('毀損|'+(JOB.n=(JOB.n||0)+1),function*(){try{const f=yield*wreckG(u,key,s);if(f&&[...s].some((c,i)=>+c>+old[i]))shed(u,f,old,s)}finally{if(ud.dmQ===tk)ud.dmQ=null}},u==P?2:0)}}
 /* 由破損處冒出燃油霧與煙 */
 const Q=ud.dmP;if(Q&&u.o.position.distanceTo(C)<2200){const L=ud.dmK,v=u.vel||fwd(u).multiplyScalar(u.v),em=(k,rate,o)=>{const l=Q[k];if(l&&Math.random()<dt*rate){const p=V(...l[Math.random()*l.length|0]).applyQuaternion(u.o.quaternion).add(u.o.position);part(p.addScaledVector(v,-dt*Math.random()),v.clone().multiplyScalar(.6).add(V(rnd(-1,1),rnd(-1,1),rnd(-1,1))),o)}};if(+L[5]>1&&(u!=P||P.fuel>.02))em('tank',+L[5]>2?48:26,{L:rnd(.5,1.1),s0:.25,s1:rnd(1.6,2.8),a:.26,c:[.86,.88,.9],d:1.6});if(+L[0]>1)em('eng',+L[0]>2?46:20,{L:rnd(.7,1.6),s0:.4,s1:rnd(2.4,4),a:.42,c:[.05,.05,.05],d:1.3});for(const[k,i]of[['lw',1],['rw',2]])if(+L[i]>2)em(k,30,{L:rnd(.5,1.2),s0:.3,s1:rnd(1.6,2.6),a:.3,c:[.55,.55,.56],d:1.5})}}}
 after('step','毀損外觀',dt=>{if(!on||help)return;dmTick(dt)});
@@ -4474,8 +4511,8 @@ for(const k in WWD)MUZ[k]=WMZ['_'+k];
 const mzC=new Map();
 /* 沿一條軸向射線找機身最外側表面 */
 const skW=new WeakMap();/* 三角面依格子分類，重複取樣時只檢查附近的面 */
-function skGrid(o,ax){let w=skW.get(o);const L=[];for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||m.userData.skip||m.userData.gl||m.material.transparent||(o.userData.rot||[]).includes(m)||(o.userData.ab||[]).includes(m))continue;const G=m.userData.g0||m.geometry;if(G.attributes.position)L.push([G,m.position.x,m.position.y,m.position.z])}
-const id=L.length+'|'+L.reduce((a,q)=>a+q[0].attributes.position.count,0);if(!w||w.id!=id){w={id};skW.set(o,w)}if(w[ax])return w[ax];const T=[],i0=ax?0:1;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+const skPK=new Map();function skGrid(o,ax){const pk=o.userData.pk;let w=pk?skPK.get(pk):skW.get(o);if(w&&w[ax]&&w.o===o&&w.n===o.children.length)return w[ax];const L=[];for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||m.userData.skip||m.userData.gl||m.material.transparent||(o.userData.rot||[]).includes(m)||(o.userData.ab||[]).includes(m))continue;const G=m.userData.g0||m.geometry;if(G.attributes.position)L.push([G,m.position.x,m.position.y,m.position.z])}
+const id=L.length+'|'+L.reduce((a,q)=>a+q[0].attributes.position.count,0);if(!w||w.id!=id){w={id};if(pk){skPK.delete(pk);skPK.set(pk,w);if(skPK.size>24)skPK.delete(skPK.keys().next().value)}else skW.set(o,w)}w.o=o;w.n=o.children.length;if(w[ax])return w[ax];const T=[],i0=ax?0:1;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
 for(const[G,X,Y,Z]of L){const P_=G.attributes.position.array,ix=G.index?G.index.array:null,n=ix?ix.length:G.attributes.position.count,O=[X,Y,Z];for(let t=0;t<n;t+=3){for(let k=0;k<3;k++){const A=(ix?ix[t+k]:t+k)*3,a=P_[A+i0]+O[i0],b=P_[A+2]+Z;T.push(a,b,P_[A+ax]+O[ax]);if(a<u0)u0=a;if(a>u1)u1=a;if(b<v0)v0=b;if(b>v1)v1=b}}}
 const cs=Math.max(.25,(u1-u0)/90,(v1-v0)/90),nu=Math.max(1,Math.ceil((u1-u0)/cs)+1),nv=Math.max(1,Math.ceil((v1-v0)/cs)+1),C=new Map();for(let t=0;t<T.length;t+=9){const a0=Math.floor((Math.min(T[t],T[t+3],T[t+6])-u0)/cs),a1=Math.floor((Math.max(T[t],T[t+3],T[t+6])-u0)/cs),b0=Math.floor((Math.min(T[t+1],T[t+4],T[t+7])-v0)/cs),b1=Math.floor((Math.max(T[t+1],T[t+4],T[t+7])-v0)/cs);for(let i=a0;i<=a1;i++)for(let j=b0;j<=b1;j++){const k=i*4096+j,q=C.get(k);q?q.push(t):C.set(k,[t])}}
 return w[ax]={T:new Float32Array(T),C,u0,v0,cs}}
@@ -4633,22 +4670,32 @@ $('ac').insertAdjacentHTML('beforebegin','<p id=wmi hidden style="margin:2px 0 8
 /* ===== 機炮直擊判定：砲彈軌跡必須真的穿過機體或車體的三角面才算命中 =====
    先用外接盒快速排除，再沿軌跡逐格檢查該格內的三角面 */
 const HGC=new WeakMap();
-function hitBuild(o,air,only){const ud=o.userData,no=new Set([...(ud.rot||[]),...(ud.ab||[]),...(ud.st||[]),ud.tg,...(ud.vg?ud.vg.it.map(q=>q.o):[])].filter(Boolean)),tg=new Map((ud.cs||[]).map(c=>[c.o,c.t])),T=[],Z=[],bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
-const walk=(n,M4)=>{for(const m of n.children){if(only?!only.has(m):no.has(m)||m.isSprite||air&&m.userData.skip||m.isLine||m.isPoints)continue;const S_=m.scale,ax=[V(S_.x,0,0),V(0,S_.y,0),V(0,0,S_.z)].map(v=>v.applyQuaternion(m.quaternion)),mul=(v,t)=>{const r=M4.o.clone().multiplyScalar(t);return r.addScaledVector(M4.x,v.x).addScaledVector(M4.y,v.y).addScaledVector(M4.z,v.z)},Q={o:mul(m.position,1),x:mul(ax[0],0),y:mul(ax[1],0),z:mul(ax[2],0)};
-const mt=Array.isArray(m.material)?m.material[0]:m.material;if(m.isMesh&&!m.isInstancedMesh&&mt&&!(mt.isMeshBasicMaterial||mt.basic)&&(!mt.transparent||m.userData.gl)){const G=m.userData.g0||m.geometry,p=G&&G.attributes.position;if(p){const a=p.array,k=p.itemSize||3,ix=G.index?G.index.array:null,c=ix?ix.length:p.count,t=tg.get(m)||(m.userData.gl?'g':'');for(let i=0;i+2<c;i+=3){for(let j=0;j<3;j++){const q=(ix?ix[i+j]:i+j)*k,x=a[q],y=a[q+1],z=a[q+2];for(const e of['x','y','z']){const v=Q.o[e]+Q.x[e]*x+Q.y[e]*y+Q.z[e]*z,h=e=='x'?0:e=='y'?1:2;T.push(v);if(v<bb[h])bb[h]=v;if(v>bb[h+3])bb[h+3]=v}}Z.push(t)}}}
-walk(m,Q)}};walk(o,{o:V(),x:V(1,0,0),y:V(0,1,0),z:V(0,0,1)});
-if(!Z.length){const h=air?[6,1.6,7]:[2,1.5,3.5];return{bx:[-h[0],-h[1],-h[2],h[0],h[1],h[2]],R:Math.hypot(...h)}}
-const sz=[0,1,2].map(j=>bb[j+3]-bb[j]),cs=Math.max(.4,Math.max(...sz)/52),n=sz.map(s=>Math.max(1,Math.ceil(s/cs+.001))),C=new Map(),A=new Float32Array(T);
-for(let i=0;i<Z.length;i++){const q=i*9,l=[],h=[];for(let j=0;j<3;j++){const a=A[q+j],b=A[q+3+j],c=A[q+6+j];l[j]=cl(Math.floor((Math.min(a,b,c)-bb[j])/cs-1e-4),0,n[j]-1);h[j]=cl(Math.floor((Math.max(a,b,c)-bb[j])/cs+1e-4),0,n[j]-1)}for(let x=l[0];x<=h[0];x++)for(let y=l[1];y<=h[1];y++)for(let z=l[2];z<=h[2];z++){const k=x+n[0]*(y+n[1]*z),e=C.get(k);if(e)e.push(i);else C.set(k,[i])}}
-return{bx:bb,R:Math.hypot(...[0,1,2].map(j=>Math.max(Math.abs(bb[j]),Math.abs(bb[j+3])))),A,Z,C,n,cs}}
-function hitGrid(u){const o=u.o;if(o.userData.hg)return o.userData.hg;/* 同型機共用同一份資料 */let b=null,bn=0;for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||m.userData.skip)continue;const G=m.userData.g0||m.geometry,c=G&&G.attributes.position?G.attributes.position.count:0;if(c>bn){bn=c;b=G}}let g=b&&bn>200?HGC.get(b):null;if(!g){try{g=hitBuild(o,u.air)}catch(e){console.warn('hit',e);g={bx:[-5,-1.5,-6,5,1.5,6],R:8}}if(b&&bn>200)HGC.set(b,g)}/* 可變翼：外翼各自一份，判定時跟著目前角度轉 */const vg=o.userData.vg;if(vg&&u.air&&g.A){let w=vgH.get(b);if(!w){const a=vg.a;vg.set(0);try{w=[1,-1].map(k=>{const x=hitBuild(o,true,new Set(vg.it.filter(e=>e.k==k&&!e.o.material.isMeshBasicMaterial).map(e=>e.o)));x.Z=x.Z?x.Z.map(()=>'a'):x.Z;return x})}finally{vg.set(a)}vgH.set(b,w)}g.R=Math.max(g.R,vg.h2+3);o.userData.hw=w}return o.userData.hg=g}
+/* 三角形陣列 A（每個 9 個數）→ 依格子排好的連續清單：第 c 格的三角形是 L[S[c]] 到 L[S[c+1]-1] */
+function*triGrid(A,Z,zn,bb,min=.4,dv=52){const N=A.length/9,sz=[0,1,2].map(j=>bb[j+3]-bb[j]),cs=Math.max(min,Math.max(...sz)/dv),n=sz.map(s=>Math.max(1,Math.ceil(s/cs+.001))),n0=n[0],n1=n[1],n2=n[2],nc=n0*n1*n2,S_=new Uint32Array(nc+1),b0=bb[0],b1=bb[1],b2=bb[2],k=1/cs,R_=new Uint8Array(N*6),mn=Math.min,mx=Math.max;
+for(let i=0,q=0,w=0;i<N;i++,q+=9,w+=6){const ax=A[q],ay=A[q+1],az=A[q+2],bx=A[q+3],by=A[q+4],bz=A[q+5],cx=A[q+6],cy=A[q+7],cz=A[q+8],x0=R_[w]=cl(Math.floor((mn(ax,bx,cx)-b0)*k-1e-4),0,n0-1),y0=R_[w+1]=cl(Math.floor((mn(ay,by,cy)-b1)*k-1e-4),0,n1-1),z0=R_[w+2]=cl(Math.floor((mn(az,bz,cz)-b2)*k-1e-4),0,n2-1),x1=R_[w+3]=cl(Math.floor((mx(ax,bx,cx)-b0)*k+1e-4),0,n0-1),y1=R_[w+4]=cl(Math.floor((mx(ay,by,cy)-b1)*k+1e-4),0,n1-1),z1=R_[w+5]=cl(Math.floor((mx(az,bz,cz)-b2)*k+1e-4),0,n2-1);
+for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)S_[x+n0*(y+n1*z)+1]++;if((i&8191)==8191)yield}
+for(let i=0;i<nc;i++)S_[i+1]+=S_[i];const L=new Uint32Array(S_[nc]),P_=S_.slice(0,nc);yield;for(let i=0,w=0;i<N;i++,w+=6){for(let z=R_[w+2];z<=R_[w+5];z++)for(let y=R_[w+1];y<=R_[w+4];y++)for(let x=R_[w];x<=R_[w+3];x++)L[P_[x+n0*(y+n1*z)]++]=i;if((i&16383)==16383)yield}
+return{bx:bb,R:Math.hypot(...[0,1,2].map(j=>Math.max(Math.abs(bb[j]),Math.abs(bb[j+3])))),A,Z,zn,S:S_,L,n,cs}}
+const drain=g=>{for(;;){const r=g.next();if(r.done)return r.value}};
+function*hitGen(o,air,only){const ud=o.userData,no=new Set([...(ud.rot||[]),...(ud.ab||[]),...(ud.st||[]),ud.tg,...(ud.vg?ud.vg.it.map(q=>q.o):[])].filter(Boolean)),tg=new Map((ud.cs||[]).map(c=>[c.o,c.t])),Q_=[],zn=[''];let nt=0;
+/* 收集網格與它們相對於機體的座標軸 */
+const ap=(e,x,y,z)=>[e[0]+e[3]*x+e[6]*y+e[9]*z,e[1]+e[4]*x+e[7]*y+e[10]*z,e[2]+e[5]*x+e[8]*y+e[11]*z],vx=V(),walk=(n,M4)=>{for(const m of n.children){if(only?!only.has(m):no.has(m)||m.isSprite||air&&m.userData.skip||m.isLine||m.isPoints)continue;const p=m.position,s=m.scale,O=ap(M4,p.x,p.y,p.z),E=[...O];for(const a of[[s.x,0,0],[0,s.y,0],[0,0,s.z]]){vx.set(...a).applyQuaternion(m.quaternion);const w=ap(M4,vx.x,vx.y,vx.z);E.push(w[0]-M4[0],w[1]-M4[1],w[2]-M4[2])}
+const mt=Array.isArray(m.material)?m.material[0]:m.material;if(m.isMesh&&!m.isInstancedMesh&&mt&&!(mt.isMeshBasicMaterial||mt.basic)&&(!mt.transparent||m.userData.gl)){const G=m.userData.g0||m.geometry,a=G&&G.attributes.position;if(a){const ix=G.index?G.index.array:null,c=(ix?ix.length:a.count)/3|0,z=tg.get(m)||(m.userData.gl?'g':'');let k=zn.indexOf(z);if(k<0)k=zn.push(z)-1;Q_.push([a.array,a.itemSize||3,ix,c,E,k]);nt+=c}}walk(m,E)}};walk(o,[0,0,0,1,0,0,0,1,0,0,0,1]);
+if(!nt){const h=air?[6,1.6,7]:[2,1.5,3.5];return{bx:[-h[0],-h[1],-h[2],h[0],h[1],h[2]],R:Math.hypot(...h)}}
+const A=new Float32Array(nt*9),Z=new Uint8Array(nt),bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];let w=0,t=0;for(const[a,k,ix,c,E,zi]of Q_){const[ox,oy,oz,e0,e1,e2,e3,e4,e5,e6,e7,e8]=E;Z.fill(zi,t,t+c);t+=c;for(let i=0,l=c*3;i<l;i++){const q=(ix?ix[i]:i)*k,x=a[q],y=a[q+1],z=a[q+2],X=ox+e0*x+e3*y+e6*z,Y=oy+e1*x+e4*y+e7*z,D=oz+e2*x+e5*y+e8*z;A[w++]=X;A[w++]=Y;A[w++]=D;if(X<bb[0])bb[0]=X;if(X>bb[3])bb[3]=X;if(Y<bb[1])bb[1]=Y;if(Y>bb[4])bb[4]=Y;if(D<bb[2])bb[2]=D;if(D>bb[5])bb[5]=D}if(c>4000)yield}
+/* 稍微放寬外框，避免單精度誤差把邊上的三角形排除 */for(let j=0;j<3;j++){bb[j]-=1e-4;bb[j+3]+=1e-4}
+return yield*triGrid(A,Z,zn,bb)}
+const hitBuild=(o,air,only)=>drain(hitGen(o,air,only));
+/* 用最大的一塊幾何當共用鍵 */
+const hitKey=o=>{let b=null,bn=200;for(const m of o.children){if(!m.isMesh||m.isInstancedMesh||m.userData.skip)continue;const G=m.userData.g0||m.geometry,c=G&&G.attributes.position?G.attributes.position.count:0;if(c>bn){bn=c;b=G}}return b};
+function hitGrid(u){const o=u.o;if(o.userData.hg)return o.userData.hg;/* 同型機共用同一份資料 */const b=hitKey(o);let g=b?HGC.get(b):null;if(!g){try{g=hitBuild(o,u.air)}catch(e){console.warn('hit',e);g={bx:[-5,-1.5,-6,5,1.5,6],R:8}}if(b)HGC.set(b,g)}/* 可變翼：外翼各自一份，判定時跟著目前角度轉 */const vg=o.userData.vg;if(vg&&u.air&&g.A){let w=vgH.get(b);if(!w){const a=vg.a;vg.set(0);try{w=[1,-1].map(k=>{const x=hitBuild(o,true,new Set(vg.it.filter(e=>e.k==k&&!e.o.material.isMeshBasicMaterial).map(e=>e.o)));if(x.zn)x.zn=x.zn.map(()=>'a');return x})}finally{vg.set(a)}vgH.set(b,w)}g.R=Math.max(g.R,vg.h2+3);o.userData.hw=w}return o.userData.hg=g}
 const vgH=new WeakMap();
 /* 線段轉到外翼的全展開座標 */
 function hitWing(o,a,b){const vg=o.userData.vg,W_=o.userData.hw;if(!vg||!W_)return null;let r=null;W_.forEach((g,i)=>{const k=i?-1:1,t=-vg.a*Math.PI/180*k,c=Math.cos(t),s=Math.sin(t),px=k*vg.q.p[0],pz=vg.q.p[1],f=v=>{const x=v.x-px,z=v.z-pz;return{x:px+x*c+z*s,y:v.y,z:pz-x*s+z*c}},h=hitSeg(g,f(a),f(b));if(h&&(!r||h.t<r.t))r=h});return r}
 /* 線段 a→b（機體座標）第一個交點，回傳 {t,z}；t 為 0–1 */
 function hitSeg(g,a,b){const O=[a.x,a.y,a.z],D=[b.x-a.x,b.y-a.y,b.z-a.z];let t0=0,t1=1;for(let j=0;j<3;j++){const l=g.bx[j]-.01,h=g.bx[j+3]+.01;if(Math.abs(D[j])<1e-9){if(O[j]<l||O[j]>h)return null;continue}let p=(l-O[j])/D[j],q=(h-O[j])/D[j];if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1)return null}
-if(!g.A)return{t:t0,z:''};const{A,C,n,cs}=g,I=[],st=[],tm=[],td=[];for(let j=0;j<3;j++){const x=O[j]+D[j]*t0-g.bx[j];I[j]=cl(Math.floor(x/cs),0,n[j]-1);st[j]=D[j]>0?1:-1;if(Math.abs(D[j])<1e-9){tm[j]=td[j]=1e9}else{td[j]=cs/Math.abs(D[j]);tm[j]=((I[j]+(st[j]>0?1:0))*cs+g.bx[j]-O[j])/D[j]}}
-for(let w=0;w<400;w++){const e=C.get(I[0]+n[0]*(I[1]+n[1]*I[2])),j=tm[0]<tm[1]?tm[0]<tm[2]?0:2:tm[1]<tm[2]?1:2;if(e){let bt=2,bi=-1;for(const i of e){const q=i*9,ax=A[q],ay=A[q+1],az=A[q+2],ux=A[q+3]-ax,uy=A[q+4]-ay,uz=A[q+5]-az,vx=A[q+6]-ax,vy=A[q+7]-ay,vz=A[q+8]-az,px=D[1]*vz-D[2]*vy,py=D[2]*vx-D[0]*vz,pz=D[0]*vy-D[1]*vx,d=ux*px+uy*py+uz*pz;if(Math.abs(d)<1e-12)continue;const k=1/d,sx=O[0]-ax,sy=O[1]-ay,sz=O[2]-az,U_=(sx*px+sy*py+sz*pz)*k;if(U_<0||U_>1)continue;const qx=sy*uz-sz*uy,qy=sz*ux-sx*uz,qz=sx*uy-sy*ux,V_=(D[0]*qx+D[1]*qy+D[2]*qz)*k;if(V_<0||U_+V_>1)continue;const t=(vx*qx+vy*qy+vz*qz)*k;if(t>=0&&t<=1&&t<bt){bt=t;bi=i}}if(bi>=0&&bt<=tm[j]+1e-6)return{t:bt,z:g.Z[bi]}}
+if(!g.A)return{t:t0,z:''};const{A,S:S_,L,n,cs}=g,I=[],st=[],tm=[],td=[];for(let j=0;j<3;j++){const x=O[j]+D[j]*t0-g.bx[j];I[j]=cl(Math.floor(x/cs),0,n[j]-1);st[j]=D[j]>0?1:-1;if(Math.abs(D[j])<1e-9){tm[j]=td[j]=1e9}else{td[j]=cs/Math.abs(D[j]);tm[j]=((I[j]+(st[j]>0?1:0))*cs+g.bx[j]-O[j])/D[j]}}
+for(let w=0;w<400;w++){const c_=I[0]+n[0]*(I[1]+n[1]*I[2]),e0=S_[c_],e1=S_[c_+1],j=tm[0]<tm[1]?tm[0]<tm[2]?0:2:tm[1]<tm[2]?1:2;if(e1>e0){let bt=2,bi=-1;for(let y_=e0;y_<e1;y_++){const i=L[y_],q=i*9,ax=A[q],ay=A[q+1],az=A[q+2],ux=A[q+3]-ax,uy=A[q+4]-ay,uz=A[q+5]-az,vx=A[q+6]-ax,vy=A[q+7]-ay,vz=A[q+8]-az,px=D[1]*vz-D[2]*vy,py=D[2]*vx-D[0]*vz,pz=D[0]*vy-D[1]*vx,d=ux*px+uy*py+uz*pz;if(Math.abs(d)<1e-12)continue;const k=1/d,sx=O[0]-ax,sy=O[1]-ay,sz=O[2]-az,U_=(sx*px+sy*py+sz*pz)*k;if(U_<0||U_>1)continue;const qx=sy*uz-sz*uy,qy=sz*ux-sx*uz,qz=sx*uy-sy*ux,V_=(D[0]*qx+D[1]*qy+D[2]*qz)*k;if(V_<0||U_+V_>1)continue;const t=(vx*qx+vy*qy+vz*qz)*k;if(t>=0&&t<=1&&t<bt){bt=t;bi=i}}if(bi>=0&&bt<=tm[j]+1e-6)return{t:bt,z:g.zn[g.Z[bi]]}}
 if(tm[j]>t1)return null;I[j]+=st[j];if(I[j]<0||I[j]>=n[j])return null;tm[j]+=td[j]}return null}
 /* 砲彈本幀走過的線段，換算到目標自身座標（扣除目標的移動）後判定 */
 const hvQ=new THREE.Quaternion(),hvA=V(),hvB=V();
@@ -4683,7 +4730,8 @@ after('shells','直擊判定',dt=>{for(const u of U){(u.hpv||(u.hpv=V())).copy(u
 after('hud','直擊判定',()=>{if(!on||NET.on||hmk<=0||WCM)return;const s=tgt&&tgt.hp>0&&scr(tgt.o.position)||[WW/2,HH/2];H.save();H.strokeStyle='#fff';H.lineWidth=2;H.beginPath();for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]]){H.moveTo(s[0]+a*7,s[1]+b*7);H.lineTo(s[0]+a*14,s[1]+b*14)}H.stroke();H.restore()});
 /* 命中資料在出擊時先算好，途中出現的單位每次只補一架，避免第一次交火時卡頓 */
 after('go','直擊判定',()=>{hmk=0;if(on)for(const u of U)if(u.air)hitGrid(u)});
-let hgT=0;after('step','直擊判定',dt=>{if((hgT-=dt)>0||!on)return;hgT=.25;const u=U.find(u=>!u.o.userData.hg&&u.hp>0);if(u)hitGrid(u)});
+/* 還沒有判定資料的單位排進背景計算；真的先被打到時才立刻算完 */
+let hgT=0;after('step','直擊判定',dt=>{if((hgT-=dt)>0||!on)return;hgT=.25;for(const u of U){if(u.o.userData.hg||u.hp<=0||u.hgq)continue;u.hgq=1;const b=hitKey(u.o);if(b&&HGC.get(b)){hitGrid(u);continue}JOB.add(u,function*(){const k=hitKey(u.o);if(u.hp<=0||u.o.userData.hg)return;if(k&&!HGC.get(k)){const g=yield*hitGen(u.o,u.air);if(u.hp>0&&hitKey(u.o)===k)HGC.set(k,g)}if(u.hp>0)hitGrid(u)})}});
 </script>
 <script>
 /* ===== 機砲後座力：由每發的動量算出 =====
@@ -4833,14 +4881,15 @@ let[A,B,C]=vxV,l0=A.distanceToSquared(B),l1=B.distanceToSquared(C),l2=C.distance
 for(let j=0;j<=nv;j++){const v=nv?j/nv:0,nu=Math.ceil(L*(1-v)/h);for(let i=0;i<=nu;i++){const u=nu?(1-v)*i/nu:0;cb(A.x+ux*u+wx*v,A.y+uy*u+wy*v,A.z+uz*u+wz*v)}}}}
 const vxP=(x,y,z)=>(x+1024)+(y+256)*2048+(z+1024)*1048576;/* 打包成單一整數 */
 /* 一枚掛載的格點（以自身原點為準），同型共用 */
-function vxItem(e,n){const k=n+'|'+(e.userData.tk||'')+'|'+e.scale.x.toFixed(2)+'|'+e.scale.z.toFixed(2)+'|'+e.rotation.z.toFixed(2)+'|'+e.children.length;if(vxC[k])return vxC[k];const S_=new Set,l=[],sc=e.scale,q=e.quaternion,ch=[{scale:sc,quaternion:q,position:V()}],f=()=>1;f.all=1;vxWalk(e,ch,f,(x,y,z)=>{const a=Math.round(x/VX),b=Math.round(y/VX),c=Math.round(z/VX),p=vxP(a,b,c);if(!S_.has(p)){S_.add(p);l.push(a,b,c)}});const b=[9e9,9e9,9e9,-9e9,-9e9,-9e9];for(let i=0;i<l.length;i+=3)for(let j=0;j<3;j++){b[j]=Math.min(b[j],l[i+j]);b[j+3]=Math.max(b[j+3],l[i+j])}
+const vxIK=(e,n)=>n+'|'+(e.userData.tk||'')+'|'+e.scale.x.toFixed(2)+'|'+e.scale.z.toFixed(2)+'|'+e.rotation.z.toFixed(2)+'|'+e.children.length;
+function vxItem(e,n){const k=vxIK(e,n);if(vxC[k])return vxC[k];const S_=new Set,l=[],sc=e.scale,q=e.quaternion,ch=[{scale:sc,quaternion:q,position:V()}],f=()=>1;f.all=1;vxWalk(e,ch,f,(x,y,z)=>{const a=Math.round(x/VX),b=Math.round(y/VX),c=Math.round(z/VX),p=vxP(a,b,c);if(!S_.has(p)){S_.add(p);l.push(a,b,c)}});const b=[9e9,9e9,9e9,-9e9,-9e9,-9e9];for(let i=0;i<l.length;i+=3)for(let j=0;j<3;j++){b[j]=Math.min(b[j],l[i+j]);b[j+3]=Math.max(b[j+3],l[i+j])}
 /* 打散順序，重疊時能早一點發現 */const m=l.length/3,o=new Int16Array(l.length);let w=0;for(let s=0;s<17;s++)for(let i=s;i<m;i+=17){o[w++]=l[i*3];o[w++]=l[i*3+1];o[w++]=l[i*3+2]}return vxC[k]={c:o,b,S:S_,k}}
 const vxI=v=>Math.round(v/VX);
 /* 兩枚之間是否相碰 */
 function vxHit(a,b,dx,dy,dz){for(let j=0;j<3;j++){const d=[dx,dy,dz][j];if(a.b[j]>b.b[j+3]+d||a.b[j+3]<b.b[j]+d)return false}const c=a.c,S_=b.S;for(let i=0;i<c.length;i+=3){const k=vxP(c[i]-dx,c[i+1]-dy,c[i+2]-dz);if(S_.has(k)||S_.has(k+1)||S_.has(k-1)||S_.has(k+2048)||S_.has(k-2048)||S_.has(k+1048576)||S_.has(k-1048576))return true}return false}
 
 /* ---- 同一掛架上的各枚：尾翼互穿就把間距拉開 ---- */
-function vxRack(o,n,key){const I=itemsOf(o).filter(e=>e!==o);if(I.length<2||TGD[n])return;const v=I.map(e=>vxItem(e,n)),p=I.map(e=>[e.position.x,e.position.y,e.position.z]),k=v[0].k+'#'+p.flat().map(a=>a.toFixed(2)).join();const rk=a=>{const s=[...new Set(p.map(q=>q[a].toFixed(2)))].map(Number).sort((x,y)=>x-y);return p.map(q=>s.indexOf(+q[a].toFixed(2)))},gx=rk(0),gy_=rk(1),an=p.map(q=>Math.atan2(q[1],q[0])),od=I.map((_,i)=>o.userData.ring?an.filter(a=>a<an[i]-.01).length%2:(gx[i]+gy_[i])%2);let r=vxR[k];if(!r){const bad=(a,b,c,e=0)=>{for(let i=0;i<I.length;i++)for(let j=i+1;j<I.length;j++)if(vxHit(v[i],v[j],vxI((p[j][0]-p[i][0])*a),vxI((p[j][1]-p[i][1])*b),vxI((p[j][2]-p[i][2])*c+(od[j]-od[i])*e)))return true;return false};r=[1,1,1,0];const xw=Math.max(...p.map(q=>Math.abs(q[0]))),by=o.userData.skip&&BMB[key];
+function vxRack(o,n,key){const I=itemsOf(o).filter(e=>e!==o);if(I.length<2||TGD[n])return;const by=o.userData.skip&&BMB[key],p=I.map(e=>[e.position.x,e.position.y,e.position.z]),k=(by?key+'|':'')+vxIK(I[0],n)+'#'+p.flat().map(a=>a.toFixed(2)).join();const rk=a=>{const s=[...new Set(p.map(q=>q[a].toFixed(2)))].map(Number).sort((x,y)=>x-y);return p.map(q=>s.indexOf(+q[a].toFixed(2)))},gx=rk(0),gy_=rk(1),an=p.map(q=>Math.atan2(q[1],q[0])),od=I.map((_,i)=>o.userData.ring?an.filter(a=>a<an[i]-.01).length%2:(gx[i]+gy_[i])%2);let r=vxR[k]||(vxR[k]=vxBk(k));if(!r){const v=I.map(e=>vxItem(e,n)),bad=(a,b,c,e=0)=>{for(let i=0;i<I.length;i++)for(let j=i+1;j<I.length;j++)if(vxHit(v[i],v[j],vxI((p[j][0]-p[i][0])*a),vxI((p[j][1]-p[i][1])*b),vxI((p[j][2]-p[i][2])*c+(od[j]-od[i])*e)))return true;return false};r=[1,1,1,0];const xw=Math.max(...p.map(q=>Math.abs(q[0])));
 if(bad(1,1,1)){const L=[];for(let a=1;a<=3.2;a+=.1)for(let b=1;b<=2.6;b+=.1)for(const c of[1,1.03,1.06,1.1,1.16,1.24])for(const e of by?[0,.3,.45,.6]:[0]){if(by&&!o.userData.ring&&a>1&&xw*a>by.bay[0]-.12||o.userData.ring&&a>1.31)continue;L.push([a,b,c,e,(a-1)*1.2+(b-1)*1.1+(c-1)*3+e*.3])}if(o.userData.ring)for(const q of L)q[1]=q[0];L.sort((a,b)=>a[4]-b[4]);for(const q of L)if(!bad(q[0],q[1],q[2],q[3])){r=q;break}}vxR[k]=r}
 if(r[0]==1&&r[1]==1&&r[2]==1&&!r[3])return;I.forEach((e,i)=>e.position.set(e.position.x*r[0],e.position.y*r[1],e.position.z*r[2]+od[i]*r[3]));/* 掛架橫樑跟著變寬、直柱變長 */for(const m of o.children)if(m.isMesh&&m.material==GKM.dk){m.scale.x*=r[0];if(m.position.y<0){m.position.y*=r[1];m.scale.y*=r[1]}m.position.x*=r[0];m.scale.z*=r[2]}}
 
@@ -4872,11 +4921,18 @@ function vxPrep(u,g,key,body,gy){const o=u.o,p=o.position,I=itemsOf(o);u.I=I.map
 /* 掛架格點 */u.np=0;const H=[],s=new Set;let top=-9e9,hx=0,hz=0,c=0;for(const m of o.children.filter(m=>m.isMesh).sort((a,b)=>(a.material==GKM.dk)-(b.material==GKM.dk))){vxMesh(m,[m,{scale:o.scale,quaternion:o.quaternion,position:p}],(x,y,z)=>{const a=vxI(x),b=vxI(y),d=vxI(z),k=vxP(a,b,d);if(s.has(k))return;s.add(k);H.push(a,b,d);top=Math.max(top,b);hx+=a;hz+=d;c++});if(m.material!=GKM.dk)u.np=H.length}u.H=H;u.top=c?top:null;u.hx=c?Math.round(hx/c):0;u.hz=c?Math.round(hz/c):0;
 /* 原本就半埋或貼著機身的，維持原有的接觸量 */for(const q of u.I){let b=0;const k=q.v.c;for(let i=0;i<k.length;i+=3){const w=vxAt(k[i]+q.x,k[i+1]+q.y,k[i+2]+q.z);if(w>=0&&vxG[w]&1)b++}q.bd=q.b0=b}}
 function vxMark(u,d,b=4,dl=1){const F=u.pr?[1]:[1,-1];for(const s of F){for(const q of u.I){const c=q.v.c;for(let i=0;i<c.length;i+=3)vxPut((c[i]+q.x+d[0])*s,c[i+1]+q.y+d[1],c[i+2]+q.z+d[2],b,dl)}const zp=vxZp(u,d[2]);for(let i=0;i<u.H.length;i+=3)vxPut((u.H[i]+d[0])*s,u.H[i+1]+d[1],u.H[i+2]+(i<u.np?zp:d[2]),8,0);if(d[1]<-1&&u.top!=null)for(let y=u.top+d[1];y<=u.top;y++)for(let z=-14;z<=14;z++)for(let a=-1;a<2;a++)vxPut((u.hx+a+d[0])*s,y,u.hz+z+zp,8,0)}}
+/* 預設掛載的答案在製作時就算好附在檔案裡（29m），查得到就不必現場計算 */
+const vxHs=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+let vxMiss=0;const vxBK=new Map(),vxBk=k=>{const s=vxBK.get(vxHs(k));return s==null?undefined:s?s.split(',').map(Number):[1,1,1,0]};
+const vxBm=k=>{let s=vxBK.get(vxHs(k));if(s==null){vxMiss++;return}const o=[],b=s.indexOf('!');if(b>0)s=s.slice(b+1);if(s)for(const u of s.split(';')){const d=u?u.split(',').map(Number):[];o.push([0,1,2,3,4,5,6,7,8,9].map(i=>d[i]||0))}o.tot=b>0?+vxBK.get(vxHs(k)).slice(0,b):0;return o};
+const vxLoad=s=>{for(const l of s.split('\n')){const i=l.indexOf(':');if(i>0)vxBK.set(l.slice(0,i),l.slice(i+1))}};
+/* 製作工具用：匯出目前算過的結果 */
+const vxDump=()=>{const L=[],n=a=>a.map(v=>v===true?1:v?+(+v).toFixed(3):'').join(',').replace(/,+$/,'');for(const k in vxR)if(vxR[k]){const r=vxR[k];L.push(vxHs(k)+':'+(r[0]==1&&r[1]==1&&r[2]==1&&!r[3]?'':r.map(v=>+v.toFixed(3)).join()))}for(const k in vxM){const M_=vxM[k];if(M_)L.push(vxHs(k)+':'+(M_.tot?M_.tot+'!':'')+M_.map(d=>d[0]||d[1]||d[2]?n(d):'').join(';').replace(/;+$/,''))}return[...new Set(L)].sort().join('\n')};
 const vxM={};let vxTot=0,vxDbg=[];
 function vxSolve(g,key){const st=g.userData.st;if(!st||!st.length||!S[key])return;for(const o of st)if(!o.userData.dh)vxRack(o,o.userData.n,key);
-const sig=key+'|'+(HX[ALIAS[key]||key]?'h':'')+'|'+st.map(o=>o.userData.n+(o.children.map(c=>c.userData.tk||'').join(''))+vxI(o.position.x)+','+vxI(o.position.y)+','+vxI(o.position.z)).join(';');let M_=vxM[sig];const Ul=vxUnits(g,key,false),Ub=vxUnits(g,key,true);if(!M_){M_=vxM[sig]=vxPlan(g,key,Ul,Ub)}
-vxTot=M_.tot;Ul.concat(Ub).forEach((u,i)=>{const d=M_[i];if(!d||!d[0]&&!d[1]&&!d[2])return;for(const o of[u.o,u.l]){if(!o)continue;const s=o===u.o?1:-1,p=o.position;p.x+=d[0]*VX*s;p.y+=d[1]*VX;p.z+=d[2]*VX;if(o.userData.y0!=null)o.userData.y0+=d[1]*VX;const far=d[9]&&!o.userData.skip;/* 掛架留在原位，縱樑接到炸彈 */if(far){let y=9;for(const m of o.children)if(m.isMesh&&m.material!=GKM.dk){m.position.z-=d[2]*VX}const l=Math.abs(d[2])*VX,e=gBox(o,GKM.dk,.12,.12,l+.9,d[6]*VX*s,d[7]*VX-.32,-d[2]*VX/2+Math.sign(d[2])*.1);e.castShadow=true}
-/* 掛架補長到原本的高度 */if(d[4]>.05){const h=d[4],e=gBox(o,d[5]||GKM.dk,.09,h+.04,1.1,d[6]*VX*s,d[7]*VX+h/2-.02,d[8]*VX-(far?d[2]*VX:0));e.castShadow=true}}})}
+const sig=key+'|'+(HX[ALIAS[key]||key]?'h':'')+'|'+st.map(o=>o.userData.n+(o.children.map(c=>c.userData.tk||'').join(''))+vxI(o.position.x)+','+vxI(o.position.y)+','+vxI(o.position.z)).join(';');let M_=vxM[sig]||(vxM[sig]=vxBm(sig));const Ul=vxUnits(g,key,false),Ub=vxUnits(g,key,true);if(!M_){M_=vxM[sig]=vxPlan(g,key,Ul,Ub)}
+vxTot=M_.tot;Ul.concat(Ub).forEach((u,i)=>{const d=M_[i];if(!d||!d[0]&&!d[1]&&!d[2])return;const pm=u.o.children.find(m=>m.isMesh&&m.material!=GKM.dk);for(const o of[u.o,u.l]){if(!o)continue;const s=o===u.o?1:-1,p=o.position;p.x+=d[0]*VX*s;p.y+=d[1]*VX;p.z+=d[2]*VX;if(o.userData.y0!=null)o.userData.y0+=d[1]*VX;const far=d[9]&&!o.userData.skip;/* 掛架留在原位，縱樑接到炸彈 */if(far){let y=9;for(const m of o.children)if(m.isMesh&&m.material!=GKM.dk){m.position.z-=d[2]*VX}const l=Math.abs(d[2])*VX,e=gBox(o,GKM.dk,.12,.12,l+.9,d[6]*VX*s,d[7]*VX-.32,-d[2]*VX/2+Math.sign(d[2])*.1);e.castShadow=true}
+/* 掛架補長到原本的高度 */if(d[4]>1){const h=d[4]*VX,e=gBox(o,pm?pm.material:GKM.dk,.09,h+.04,1.1,d[6]*VX*s,d[7]*VX+h/2-.02,d[8]*VX-(far?d[2]*VX:0));e.castShadow=true}}})}
 function vxPlan(g,key,Ul,Ub){const hl=HX[ALIAS[key]||key],h2=S[key][1]/2,xm=Math.max(h2*(BMB[key]?.68:1)+.8,3.2),body=vxBody(g,key),gear=vxGear(g,key),gy=hl?hl.gr=='r'?Math.min(body.lo+2,vxI(-gearH(key)+.2)):body.lo+2:vxI(-gearH(key)+(WWD[key]?.03:.15)),out=[];
 let bs_=null;const fresh=()=>{if(bs_){vxG.set(bs_);return}vxInit(xm);for(const p of body.S){const[x,y,z]=vxUn(p);vxPut(x,y,z,1,1)}for(const p of gear){const[x,y,z]=vxUn(p);vxPut(x,y,z,2,1)}/* 彈艙與整流罩內的武器也算障礙 */for(const u of Ub){vxPrep(u,g,key,body,-9e3);u.H=[];u.top=null;vxMark(u,[0,0,0])}bs_=vxG.slice(0,vxN[0]*vxN[1]*vxN[2])};
 fresh();for(const u of Ul)vxPrep(u,g,key,body,gy);const fx=FS[key],tipX=h2*.97;
@@ -4887,13 +4943,256 @@ const lim=u=>{const x=vxI(u.o.position.x);if(u.k==0)return[0,3,-2,2,12,1,1];if(u
 let big=0;/* 半埋掛點前後移動時，高度跟著機腹 */const zy=(u,dz)=>{if(!(u.k==2||u.k==1&&u.I.some(q=>q.b0))||!dz)return 0;const c=u.zy||(u.zy={});if(c[dz]!=null)return c[dz];const p=u.o.position,a=skinAt(g,1,p.x,p.z,-1),b=skinAt(g,1,p.x,p.z+dz*VX,-1);return c[dz]=a==null||b==null?1e3:vxI(b-a)};
 const run=ord=>{fresh();let tot=0,cost=0;const res=new Map,bad=[];for(const u of ord){const[a,b,y0,y1,z,sx,sy]=lim(u),L=vxList(a-(a%sx),b,y0,y1,z,z>=60?3:sx,sy);let best=null,bn=1e9;for(const s of[0,1]){if(s&&(u.k>4&&!hl||!u.I.some(q=>q.b0)))break;/* 先找連機身都不碰的，沒有才容許原本的接觸 */for(const q of u.I)q.bd=u.k==2||u.k==1&&q.b0?9e9:s?q.b0:0;for(const q of L){const w=wy(u,q[0])+zy(u,q[2]);if(w>=1e3)continue;if(!vxCnt(u,q[0],q[1]+w,q[2],1)){bn=0;best=[q[0],q[1]+w,q[2],q[3],q[1]];break}}if(best)break}/* 沒有完全不碰的位置：取重疊最少的 */if(!best)for(let i=0;i<L.length;i+=1+(L.length/160|0)){const q=L[i],w=wy(u,q[0])+zy(u,q[2]);if(w>=1e3)continue;const n=vxCnt(u,q[0],q[1]+w,q[2],bn);if(n<bn){bn=n;best=[q[0],q[1]+w,q[2],q[3],q[1]]}}if(!best){best=[0,0,0,0,0];bn=0}if(bn)bad.push(u);tot+=bn;cost+=best[3];res.set(u,best);vxMark(u,best)}return{tot,cost,res,bad}};
 const b0=u=>u.k*100,sz=u=>u.I.reduce((a,q)=>a+(q.v.b[3]-q.v.b[0])*(q.v.b[5]-q.v.b[2]),0);let bst=null;const O_=[(a,b)=>b0(a)-b0(b)||b.o.position.x-a.o.position.x,(a,b)=>b0(a)-b0(b)||sz(b)-sz(a),(a,b)=>b0(a)-b0(b)||a.o.position.x-b.o.position.x];const go=l=>{const r=run(l);r.l=l;if(!bst||r.tot<bst.tot||r.tot==bst.tot&&r.cost<bst.cost)bst=r;return!bst.tot};for(big=0;big<2;big++){for(const f of O_)go(Ul.slice().sort(f));if(!bst.tot)break;/* 塞不下的先放，其餘再讓位 */let l=bst.l,b=bst.bad;for(let i=0;i<4;i++){l=[...l.filter(u=>b.includes(u)),...l.filter(u=>!b.includes(u))].sort((a,b)=>(a.k>5?1:0)-(b.k>5?1:0));const r=run(l);r.l=l;b=r.bad;if(r.tot<bst.tot)bst=r;if(!r.tot)break}if(!bst.tot)break}
-vxDbg=bst.bad.map(u=>u.n+'@'+u.o.position.x.toFixed(2)+','+u.o.position.z.toFixed(2)+' k'+u.k+' 位移'+bst.res.get(u).slice(0,3).join('/'));for(const u of Ul){const d=bst.res.get(u),up=u.top!=null&&d[4]<-1?-d[4]*VX:0;const pm=u.o.children.find(m=>m.isMesh&&m.material!=GKM.dk);out.push([d[0],d[1],d[2],0,up,pm?pm.material:null,u.top!=null?(u.hx-vxI(u.o.position.x)):0,u.top!=null?u.top-vxI(u.o.position.y):0,u.top!=null?u.hz-vxI(u.o.position.z):0,u.k>4&&Math.abs(d[2])>10&&u.np>0])}
+vxDbg=bst.bad.map(u=>u.n+'@'+u.o.position.x.toFixed(2)+','+u.o.position.z.toFixed(2)+' k'+u.k+' 位移'+bst.res.get(u).slice(0,3).join('/'));for(const u of Ul){const d=bst.res.get(u),up=u.top!=null&&d[4]<-1?-d[4]:0;out.push([d[0],d[1],d[2],0,up,0,u.top!=null?(u.hx-vxI(u.o.position.x)):0,u.top!=null?u.top-vxI(u.o.position.y):0,u.top!=null?u.hz-vxI(u.o.position.z):0,u.k>4&&Math.abs(d[2])>10&&u.np>0])}
 /* 彈艙內：只彼此比對，前後與上下錯開 */let bt=0;if(Ub.length){vxInit(xm);const B=BMB[key],top=B?vxI((skinAt(g,1,0,(B.bay[1]+B.bay[2])/2,-1)??-1.9)+B.bay[3]-.05):9e9,zr=B?[vxI(B.bay[1]),vxI(B.bay[2])]:[-9e9,9e9];/* 轉輪上的飛彈固定不動，其他讓開 */for(const o of g.userData.st)if(o.userData.ring){const u={o,n:o.userData.n,pr:false};vxPrep(u,g,key,body,-9e3);u.H=[];u.top=null;vxMark(u,[0,0,0])}for(const u of Ub){vxPrep(u,g,key,body,-9e3);u.H=[];u.top=null;u.gy=-9e3}for(const u of Ub){let best=[0,0,0],bn=1e9;const hi=Math.max(...u.I.map(q=>q.y+q.v.b[4])),z0=Math.min(...u.I.map(q=>q.z+q.v.b[2])),z1=Math.max(...u.I.map(q=>q.z+q.v.b[5]));for(const q of B?vxList(-6,6,-2,44,40,3,1):vxList(-3,3,-6,8,16,1,1)){if(hi+q[1]>top&&q[1]>0||z0+q[2]<zr[0]&&q[2]<0||z1+q[2]>zr[1]&&q[2]>0)continue;const n=vxCnt(u,q[0],q[1],q[2],bn);if(n<bn){bn=n;best=q;if(!n)break}}bt+=bn<1e9?bn:0;vxMark(u,best,4,B?1:0);out.push([best[0],best[1],best[2],0,0])}}
 out.tot=bst.tot+bt;vxT.push([key,out.tot]);if(vxT.length>400)vxT.shift();return out}
 after('stores','防穿模',(g,key)=>{vxTot=0;if(GLB['a:'+key]||!FS[key]&&!HX[ALIAS[key]||key])return;const vg=g.userData.vg,a=vg?vg.a:0;if(vg&&a)vg.set(0);try{vxSolve(g,key)}catch(e){console.warn('vx',key,e)}if(vg&&a)vg.set(a)});
 /* 真的塞不下時（例如輕型戰機一側掛 20 枚以上的炸彈），取下放不進去的，不讓模型互穿 */
 function vxTrim(g,key,k){const off=[];for(let i=0;i<20&&vxTot>0;i++){let j=k!=null&&st_[k]?k:-1;if(j<0)for(let q=st_.length;q--;)if(st_[q]&&!TGD[st_[q]]){j=q;break}if(j<0)break;off.push(st_[j]);st_[j]='';vxTot=0;stores(g,key)}return off}
 let vxI_=0;after('show','防穿模',()=>{const d=DB[$('ac').value];if(!d||!preview||vxI_)return;const l=vxTrim(preview,d.s,ldK);ldK=null;if(!l.length)return;ldPut();ldM=`掛點空間不足，已取下 ${[...new Set(l)].join('、')}`;vxI_=1;try{show()}finally{vxI_=0}});
+</script>
+<script>
+/* ===== 車輛快取：地面目標與防空車同樣只建一次 ===== */
+const PRV=new Map();around('vehicle','車輛快取',(next,kind,x,z)=>{if(kind=='ship')return next(kind,x,z);
+/* 先把「任選一種」的代號定下來，才知道要用哪一份 */if(!NET.on&&gsEra()==3)kind=wPick(kind);if(kind=='tank')kind=['m1','leo','t90','z99'][Math.random()*4|0];if(kind=='aaa')kind=aaKind()||kind;
+const p=PRV.get(kind);if(!p){const n=U.length;next(kind,x,z);const u=U[n];if(!u||U.length!=n+1||!u.o||u.name=='驅逐艦')return;shAll(u.o);const M=new Map;o3Copy(u.o,M);vpUd(M);const q=udCopy(u,M);q.ry=Math.abs(u.o.rotation.y)>.01;PRV.set(kind,q);return}
+const M=new Map,o=o3Copy(p.o,M);vpUd(M);const u=udCopy(p,M);if(u.cd!=9)u.cd=rnd(8,14);for(const q of[u.aa,u.sl])if(q){q.ph=rnd(0,6);if(q.bt!=null)q.bt=rnd(.3,1.6)}if(p.ry)o.rotation.y=rnd(-.5,.5)+Math.PI;o.position.set(x,ht(x,z),z);sc.add(o);U.push(u)});
+const vpUd=M=>{for(const[a,b]of[...M])if(isO3(a)&&a.userData)for(const k in a.userData)b.userData[k]=udCopy(a.userData[k],M)};
+</script>
+<script>
+/* 自動產生（bake.sh），請勿手改：各機型預設掛載的防穿模結果 */
+vxLoad(`111yoi1r9r:;2,,,,,,,10,-1;1,-2,,,2,,,12,-1;2,-2,-20,,2,,,11,-1,1;1,-2,28,,2,,,15,,1;,-2,,,2,,,9;,,-12,,,,,8,-1
+114u923r5dq:
+117n7ycrj05:;-2,-2,,,2,,,15,-1;-14,-5,-24,,4,,-1,14,,1
+119pm02jpys:2,,,,,,,11,-2;-2,,,,,,,13,-1;-48,-23,,,10,,,15,-1;6,-5,4,,4,,,13;,-2,,,2,,,10
+11nzqgsctsy:4,,,,,,,14,-2
+11tvajbfsum:,-6,,,6,,14,8,-3
+11w1xwufvgq:;4,,,,,,-1,13,-2;26,1,,,,,,12
+1304i80fq3w:;;,,-4,,,,,12,-1;;;-2,,,,,,,14,-1;,-2,-4,,2,,,14,-1;2,-2,,,2,,,14,-2;,-2,-4,,2,,,8;4,,,,,,,10
+13eptqxujmc:3;;;,-2,,,2,,,14;,-2,,,2,,,8
+144kqsingvz:;4,,-4,,,,,10,-1;1,-2,-36,,2,,,12,-1,1
+14hgbahmckh:,,-28,,,,,12,-1
+15rfm93b8m7:,-8,,,8,,,9,1;2,-6,,,6,,11,9,-3
+166y8ixcf9e:
+1702bo978h6:;-3
+17oi5bh9avb:
+17pk8gulwus:,,-4,,,,,6;,-4,,,4,,,6;-8,-8,,,8,,,6;-4,,,,,,,11,-2;;;2,,,,,,,14,-1;2,,,,,,,14,-1;2,-2,,,2,,,14,-2;,-8
+17qy928q586:;;10,,,,,,,11,-1;;1
+17u6z3pob7b:
+18ec6mock85:
+19zgvxj9qu9:1.3,1,1,0,0.36
+1a1l526fr60:
+1abj1v1il9u:2,-8,,,8,,,7
+1aw0ytqugig:
+1ax7wuexxdt:116!4,,,,,,,16,-2;2,,16,,,,,17,-2,1;10,10,40,,,,,15,,1;20,8,-32,,2,,,12,-1,1;6,8,,,,,,12
+1c0mv01zwap:,-2,,,2,,,14,-1;2,-1,,,2,,,9
+1c34lqo1fdk:
+1cech9wddgv:2,,,,,,-1,14,-2;20,-22,,,,,,13;-2,-2,,,2,,-1,13
+1cj6ddkx8j8:1.1,1,1,0,0.12
+1cjnihp49mw:
+1d5zodyji4h:
+1dc5n6f0egk:;;14,-1,,,2,,,12,-1
+1dtyh5q8ym1:;-3
+1e41e0gq4jj:
+1epeqxymmrq:4,-6,,,6,,,8;2,-6,,,6,,,7,1
+1er1gl8gpl9:3,-1,-8;;;-4,-2,,,2,,,7
+1exr36yokjy:1.4,1.5,1,0,1.03
+1gal67485ew:;-4;1,,,,,,-2,1,-1
+1hgm87wki0y:1,1.5,1,0,0.55
+1hrqhbrd5hd:1.8,1.5,1,0,1.51
+1iga6q8ox6s:3,-1;;;,-2,,,2,,,12,-1;,-2,,,2,,,15,-1;,,-28,,,,,10;,-2,,,2,,-1,8
+1it1tdytiu4:
+1j6fsl2cbjj:1.1,1,1,0,0.12
+1kztvayshkd:,-8,,,8,,,7,-1
+1la41v143h6:2,,,,,,1,11,-1
+1lriynkdeew:;4,,,,,,,10,-2;18,,,,,,,11,-1
+1m4i3rud7oe:;;;;,-2,,,2,,,13,-1;,-2,,,2,,,8
+1m7ph274yam:2,-4,,,4,,,6;8,20,,,2,,,6;;;;;4,,,,,,,15,-1;8,-2,,,2,,,15,-2
+1me9te7j0ao:1.6,1,1,0,0.72
+1muuqokxqkw:
+1mvf968tkce:1.5,1.5,1,0,1.15
+1nnrazioxbs:1.1,1.1,1,0.3,0.21
+1nrchfwy6pu:1.5,1,1,0,0.6
+1o1kbj51itw:1.1,1,1,0,0.12
+1o5b1olobpj:;1,,,,,,-2,1,-1
+1oq82fdtahg:1.3,1.4,1,0,0.8
+1ozbj1acfwe:,-6,,,6,,,9,1
+1pm8jeq6l6l:;18,1,,,,,,11,-2
+1ptp2akmo5m:;-8,-1,,,,,,13,-1;-14,-1,,,,,,13,-1;-22,-2,,,,,,13,-1;-24,-2,,,,,,15,-2;-10,-19,,,18,,,14,-1;-32,-22,-12,,20,,,14,-1,1;,-2,,,2,,,9
+1pwji5o0z2b:1.4,1.7,1,0,1.25
+1pxl7bkhm9c:3,,-8;;;,-2,,,2,,,14,-2;6,-4,,,4,,,14,-2;,-4,,,4,,,9;4,,,,,,,9
+1qtgeyslx9e:
+1rnj7h6p1m6:4,,,,,,,16,-2;,-2,,,2,,,15;20,8,-32,,2,,,12,-1,1;,,20,,,,,16,-2,1
+1rv3aku4d8r:8,20,,,2,,,6;;;8,,,,,,,12
+1sf6nc5lu69:
+1sr2wtby7e8:,-10,-16,,10,,,9,-1,1
+1srbygr8ca2:;18,-2,,,2,,,12,-1
+1t08am1hycn:;2
+1t1mhgi11oz:;;-1,-2,28,,2,,,13,-1,1
+1u4kymapyl3:8,,-8,,,,,11,-2;8,,,,,,,11,-2;8,,-4,,,,,12,-1;6,,-4,,,,,12,-2;4,,-12,,,,,14,-1,1
+1ud7mv61knl:1.5,1,1,0,0.6
+1v5dsgc1qxs:10,23,,,4,,,6;,-2,,,2,,,12,-1;,-2,,,2,,,12,-1;,-4,,,4,,,12,-2
+1vripcve0hy:;-4
+1w7wmjlnch5:1.3,1,1,0,0.36
+1weyvmpia2b:,,-4,,,,,6;,-4,,,4,,,6;-8,-8,,,8,,,6;-4,,,,,,,11,-2;;;6,-4,,,4,,,14,-2;,-8
+1wgrvjs32lh:;;;,-2,-4,,2,,,8;-4,-12,,,8,,,10
+1wj1pjtiqxf:;;10,,,,,,,12,-2
+1wsmxzm4mn9:;;,,16,,,,,14,-1,1
+1wss8wb9y73:,-8,,,8,,,8;,-6,,,6,,11,8,-2
+1wzjdoyymom:1.5,1,1,0,0.6
+1xkl9sgkqwe:2,-2,,,2,,,5;4,-1;1,,,,,,-2,1,-1
+1xogtcvvcbn:3,,-8;;;;,-4,,,4,,,12,-1;;-14,-7,,,,,,8
+1y0l8wdqs6o:;;;-6,-2,,,2,,,9
+1y297bkl1tl:;;;;;-2,,,,,,1,13;-14,-7,,,,,,8
+1ybvcml5vs:;2,,,,,,,12,-1;20,1,,,,,,12,-1
+1ypqa7x0ecr:
+1yqfe0tko3:1.4,1,1,0,0.48
+1z0fw069phz:-6,-6,,,6,,,7;-4,,,,,,,11,-2;;,-2,,,2,,,12,-2;,-2,,,2,,,12,-1;6,-2,,,2,,,14;,-8
+1z22ptwlmhz:,,-8,,,,,12,-2
+1z6eddcde0q:;,1,-4;;12,-2,,,2,,,12,-1
+200k0xzqzyu:;-4;2,,,,,,-2,1,-1
+20gl6c1xrfp:1.5,1,1,0,0.6
+20jxang1mb3:1.1,1,1,0,0.12
+20lfzs5u0ix:1.8,1.4,1,0,1.4
+20wx9zc2vzl:,,-8,,,,,12,-2
+21cgiyv8gij:3,,,,,,,14,-1;,-2,,,2,,,14,-1;-8,-1,-28,,2,,,13,-1,1;,-2,36,,2,,,16,-1,1
+21gz7taiww9:1.3,1.3,1,0.3,0.45
+22jspy2aack:3,-1;;;;;-4,-2,,,,,,10
+22puhqjvc9x:;;8,,,,,,,15,-2;;3
+23axrv8nbdq:;;8,,,,,,,15,-2;;3
+23holwqhecv:;;4,,,,,,,12,-2;14,-6,,,6,,1,14,-1
+241jdqcqg88:1.8,2.1,1,0,2.17
+241mgns18uh:1,1;;;-1,,32,,,,,10,-1,1
+2462f6lsu2l:;;14,-2,,,2,,,15,-2;;3
+24hinm177fj:;2,,,,,,,10,-1;1,-2,,,2,,,12,-1;2,-2,-20,,2,,,11,-1,1;1,-2,28,,2,,,15,,1;,-2,,,2,,,9;,,-4,,,,,12
+24nm9nax5i:;3
+25j8q6hl4uv:1.3,1.4,1,0,0.8
+26dyucx7s3p:5,2
+26gpdqpd0qg:2,-2,,,2,,,13,-1
+26n5btxzx5n:2,,,,,,1,11,-1
+26qtghnmq7e:,-4,,,4,,30,12,-9
+27w7tkpg4i5:1.1,1,1,0,0.12
+28fx6x3eppa:,-6,,,6,,,8
+28nkw2tv2ao:
+29avimvjddz:
+29byyjs4jeb:
+2a63ezngm7d:1.7,1,1,0,0.84
+2an58xavamp:;2,,,,,,,11,-1
+2b9xn1ipzah:1.4,1.8,1,0,1.36
+2balkm6lx4u:7,-2,,,2,,,5;5,-1;1,,,,,,-2,1,-1
+2beym4ivvvg:
+2c0rk4ft5pc:1.5,1,1,0,0.6
+2cf9nfsvgsb:;10,,,,,,,15
+2dq1ath59et:1.5,1,1,0,0.6
+2dt6fipe3xs:;;,-4,-24,,4,,,12,-1,1
+2ec6fg1w750:,-2,,,2,,,14,-1;2,-1,,,2,,,9
+2eybtj24zmz:
+2frs3hfj7h5:;;,-2,,,2,,,12,-1
+2fsqgyuvdiz:8,-24,,,24,,,11,-1;6,,,,,,,13,-1;-30,,-24,,2,,,14,,1;28,-2,,,2,,-1,15;26,-1,-4,,,,,15,-1;,,24,,,,,12,-1
+2tf246y99x:291!8,-3,-12,,4,,,16,-2,1;18,1,16,,,,,17,-2,1;-14,-12,32,,12,,,35,-2,1;,,24,,,,,28,-2,1;8,1,,,,,,40,-2;,-2,,,2,,,8
+34devthvwj:1.5,1.5,1,0,1.15
+3efe89tolk:4,,,,,,,12,-1;8,,,,,,-1,14,-1;10,,,,,,,12,-2;18,-1,,,2,,,12,-2
+40dm1lvtzt:1.5,1,1,0,0.6
+4do0rx0z9d:3,-1;;;;2,,,,,,,12,-1;-4,-2,,,,,,10
+4frq9m93oo:4,-3,,,2,,,11,-1;6,-3,,,2,,,12,-1;6,-1,,,,,,13
+4mg9k3siyf:,-6,,,6,,,9,1;,-6,,,6,,11,7,-2
+52zzzpq6l3:1.7,1,1,0,0.84
+54x9skrz1p:1.5,1,1,0,0.6
+5jlvx53hvq:,-3,-20,,3,,,9;,-7,,,7,,,8;-8,-4,-4,,4,,,9;-4,,,,,,,11,-2;;,-2,,,2,,,15,-1;,-10
+5jwt6zp13o:,-1,,,,,,5;-4;1,,,,,,-2,1,-1
+5m1w2tid4h:1.3,1.4,1,0,0.8
+5wtdik79ba:
+6ibkyxs08h:1.8,1.4,1,0,1.4
+6rtvic8hz2:1.4,1,1,0,0.48
+6xroenphih:-5;;2,-1,,,,,-2,1,-1
+7h47ajhio1:;;10,,,,,,,12,-2;;1
+7impp8j33l:
+7tk6iw74e0:;-8,-23,,,,,,21,-1;-6,-3,36,,2,,,11,,1
+8bl18820e3:1.4,1.7,1,0,1.25
+8bo29ed3nq:,-2,,,2,,,13,-1
+a0w348h5na:4,,,,,,,11,-1;;-14,1,,,,,,14,-1;-10,,4,,,,,14,-1;-6,,,,,,,15,-1;-2,,-12,,,,,15,-1,1
+aawh6bihm:1.5,1,1,0,0.6
+b2d9kt5pse:;;14,-2,,,2,,,15,-2;;3
+b2je0izo9i:4,-8,,,8,,,9,1;,-8,,,8,,11,7,-1
+bfkvobjlsk:
+bfupqegkjh:;;2,-1,,,,,-2,1,-1
+blzfqvd0k6:;3
+bqr0rsla7u:
+bx1kkzcy03:1,1.4,1,0,0.44
+c735oo12ya:
+cjtca6qnf5:1.6,1,1,0,0.72
+ckm83e8c0d:1.1,1,1,0,0.12
+cmc0kjnsn9:
+dnul2l163:
+e52ch0qb70:,-10,,,10,,,10,1;2,-8,-4,,8,,,7,1
+eg5gdabrql:3,-1;;;-2,-2,,,2,,,12,-1;;;,,-28,,,,,10;,-2,,,2,,-1,8
+er6e7yej7m:1.1,1,1,0,0.12
+f3g4yluxqb:;10,,,,,,,12
+f9rzcva3f2:1.4,1.5,1,0,1.03
+fcgz6grvyk:;,-2,,,2,,,15,-1;16,-2,-4,,2,,,14
+ftoaclw5fy:;12,-1,,,2,,,16,-2
+g42r8nutdd:
+g8u9l4l2ij:;;20,-2,,,2,,,12,-1;;1
+gfqa1shc6x:1.5,1,1,0,0.6
+gs1mk85jl1:1.8,1.5,1,0,1.51
+gv8yyier3i:;;10,,,,,,,11,-1;;2
+gwa9d9mysx:1.4,1.5,1,0,1.03
+h53dvkqz6q:,-4,8
+h6snh0osnb:-84,-23,-24,,4,,,11,-2,1;16,,,,,,,11,-1;14,,,,,,,12,-1;10,,,,,,,12,-1;4,,,,,,,14,-1;2,,-4,,,,,14,-1
+hvecrembbg:2,-10,,,10,,,7;,-8,,,8,,13,7,-3
+ickkdjojoc:1.7,1,1,0,0.84
+iiozrlujg0:;34,1,,,,,,11,-1;2;3
+jg3ztqswnn:2,-2,,,2,,,14,-1
+kfxff4q2z0:
+lrbot2q7ti:2,-2,,,2,,,5;4,-2
+lridgugxnf:
+lxgbs34lf1:;;;;,-4,,,4,,,9,1;-2,-1,,,2,,,9
+m9zt5ddy53:;;20,-2,,,2,,,12,-1;;2
+mfmpgk8l0t:-2,-2,12,,,,,8,-1,1
+mtzzi5ov0g:
+ohue0l6aj9:;16,,,,,,,13,-1
+oj26o9w6oh:2,-6,,,6,,,7
+q3305njrxy:1.4,1.5,1,0,1.03
+q5gkdgl3s0:
+qa5lxi4z2l:;,1,-4;;;12,-2,,,2,,,12,-1
+qdj7omc0zy:
+qso7neinfs:1.1,1,1,0,0.12
+r69yxh3ah4:
+reqsn9c98h:;34,1,,,,,,11,-1;2;3
+rkzuxswod1:;;,,16,,,,,14,-1,1
+rnyjym4jg1:1.8,2.1,1,0,2.17
+rqtx9a9hge:2,-6,,,6,,12,7,-1
+sdeaprpw0e:;;;,,-12,,,,,14,-1
+sdybpe2wff:;16,1,44,,,,,15,-1,1
+slcw8o8iia:
+usc1tvcb2j:1.3,1.4,1,0,0.8
+valxayh6fx:;,1,-4;;;8,,,,,,,12,-1;16,,,,,,,11
+vqpohwy08a:1.5,1,1,0,0.6
+wauqlz3utz:;4,,,,,,,10,-2;16,,,,,,,13,-1
+wgw8vhcdhm:;,-10
+x31e9x3rwl:;8,,,,,,,15,-1;14,,-8,,,,,13
+xuh4roq3hi:;;;,-2,,,2,,,15,-1;,-2,,,2,,,10
+y90wz1hwbb:1.5,1,1,0,0.6
+ydzy1yb64h:2,-4,,,4,,,6;10,22,-8,,,,,7;;;;;12,,,,,,,13,-2
+yk09pw7e6g:,,-4,,,,,6;,-4,,,4,,,6;-8,-8,,,8,,,6;-4,,,,,,,11,-2;;;;;2,-2,-4,,2,,,14,-2;,-10
+ytfrydnjfb:,-4,8,,4,,,6;6,-3,-16,,4,,,6,,1;;4,,,,,,,11,-2
+yz9pv25xj9:;,,-4,,,,,6;,-4,,,4,,,6;-8,-8,,,8,,,6;;;,-2,,,2,,,14,-1;6,-4,,,4,,,14,-2
+z9pv5nnuiw:1.2,1,1,0,0.24
+zajpry1wjz:2,,,,,,,11,-1;2,,-4,,,,,11,-1;6,-1,,,,,,13
+zcyulbqbeh:2,-6,,,6,,,8
+zoomw96enu:,-8,,,8,,11,6,-2
+zutwmlcqcj:1.5,1,1,0,0.6`);
+</script>
+<script>
+/* ===== 預熱：場上會用到的彈藥模型在背景先做好，第一次發射時就不會頓一下 ===== */
+const PWD=new Set();let pwT=.3;before('go','預熱',()=>{pwT=.3});
+after('step','預熱',dt=>{if((pwT-=dt)>0||!on)return;pwT=1;const L=[];for(const u of U)for(const w of u.w||[]){const n=w&&w.n;if(!n||PWD.has(n)||!W[n]||!MS[n]||['tank','ecm','tgp'].includes(W[n].t))continue;PWD.add(n);L.push(n)}
+if(L.length)JOB.add('彈藥|'+L[0],function*(){for(const n of L){munition(n);yield;munFly(n);yield}})});
+</script>
+<script>
+/* ===== 內建效能量測：網址結尾加 ?perf 就會在畫面上列出最花時間的階段 ===== */
+if(/[?&]perf\b/.test(location.search)){const b=document.createElement('pre');b.style.cssText='position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:99;margin:0;padding:6px 8px;background:#000a;color:#9f9;font:11px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre';document.body.appendChild(b);FLOW.prof(true);let n=0,t0=performance.now(),mx=0,l=t0;
+const f=()=>{const t=performance.now();n++;mx=Math.max(mx,t-l);l=t;if(t-t0>2000){const a=FLOW.tm.a;b.textContent=`${(n*1000/(t-t0)).toFixed(0)} FPS　最長一幀 ${mx.toFixed(0)} ms　背景工作 ${JOB.q.length}\n`+Object.entries(a).sort((x,y)=>y[1]-x[1]).slice(0,10).map(([k,v])=>(v/n).toFixed(2).padStart(6)+' ms '+k).join('\n');FLOW.tm.a={};n=0;mx=0;t0=t}requestAnimationFrame(f)};f()}
 </script>
 <script>
 /* ===== 啟動：全部模組就緒後才建立機庫模型；還原上次的模式與戰機 ===== */

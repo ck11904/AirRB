@@ -478,7 +478,7 @@ $('ac').onchange=()=>show();
 /* ===== 飛行物理 ===== */
 function fly(dt,pitch,roll,yaw){const o=P.o,p=o.position,d=P.d,rho=Math.exp(-p.y/9000);if(!P.vel){P.vel=fwd(P).multiplyScalar(P.heli?30:P.v);P.fuel=fu0(P.d)}
 const vel=P.vel,spd=vel.length(),vh=vel.clone().normalize();burn(dt*(.2+P.thr)*(!P.heli&&!P.d.nab&&P.thr>.9?2.5:1)/900);const pw=P.fuel?1:0;
-if(P.heli){o.rotateX(-pitch*.9*dt);o.rotateZ(roll*1.3*dt);o.rotateY(-yaw*1.2*dt);const f=fwd(P);if(!pitch&&!roll)o.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.atan2(f.x,f.z)),Math.min(1,dt*.7));
+if(P.heli){o.rotateX(-pitch*.9*dt);o.rotateZ(roll*1.3*dt);o.rotateY(-yaw*1.2*dt);const f=fwd(P);if(!pitch&&!roll&&!heliRktActive)o.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.atan2(f.x,f.z)),Math.min(1,dt*.7));
 const up=V(0,1,0).applyQuaternion(o.quaternion),lift=pw*eff('eng')*(P.eng??P.thr)*19.6*(.3+.7*rho)/Math.max(up.y,.8),ground=Math.max(0,1-(p.y-ht(p.x,p.z))/15)*.8;
 vel.addScaledVector(up,(lift+ground)*dt);vel.y-=9.8*dt;vel.addScaledVector(vel,-(3.6/(d.v*d.v)*spd+.04)*dt);vel.y*=1-.6*dt;p.addScaledVector(vel,dt);
 const gy=ht(p.x,p.z)+3.5;if(p.y<gy){if(vel.y>-6&&Math.hypot(vel.x,vel.z)<25){p.y=gy;vel.y=Math.max(0,vel.y);vel.multiplyScalar(1-dt)}else p.y=gy-3.5}P.v=vel.length();P.g=lift/9.8;P.stall=false;return}
@@ -1115,12 +1115,113 @@ function rkPoint(n){const r=RK[n]||RK['Hydra-70'],p=P.o.position.clone().add(V(0
 function aimMark(s,name,eff,c){if(!s)return;const q=s.p.clone().project(cam);if(q.z>=1)return;const d=s.p.distanceTo(P.o.position),ok=d<=eff,off=Math.abs(q.x)>.9||Math.abs(q.y)>.82,x=(cl(q.x,-.9,.9)+1)*WW/2,y=(1-cl(q.y,-.82,.82))*HH/2;H.strokeStyle=H.fillStyle=ok?c:'#c8d0d4';H.lineWidth=1.6;SY.push([x-15,y-15,x+15,y+15]);ring(x,y,14);H.beginPath();H.arc(x,y,14,-1.5708,-1.5708+6.2832*cl(1-d/(eff*2),0,1));H.lineWidth=3.5;H.stroke();H.lineWidth=1.6;ring(x,y,1.6);
 const n=scr(P.o.position.clone().addScaledVector(fwd(P),900));if(n){H.setLineDash([5,5]);H.beginPath();H.moveTo(n[0],n[1]);H.lineTo(x,y);H.stroke();H.setLineDash([])}
 lab([`${name} ${d>=1000?(d/1000).toFixed(2)+' km':(d|0)+' m'}`,`${s.t.toFixed(1)}s｜${off?'視野外':ok?'射程內':'超出射程'}`+(MOB?'':`｜高差 ${(P.o.position.y-s.p.y)|0}m`)],x,y,18)}
-/* 直升機 CCIP 火箭遠距自動瞄準（預設關閉，可由 ; 鍵或手機選單開關）：將機鼻微調至目標視線，維持玩家操控但提供穩定瞄準 */
-let heliRktAuto=false;
-function heliRocketAim(w){const now=performance.now();if(!heliRktAuto||!on||help||(NET.on&&P.dead)||!P.heli||w.t!='rkt'||!tgt||tgt.air||tgt.hp<=0){if(P)P._ccipAt=now;return false}const active=!!(keys.keyw||keys.keys||keys.keya||keys.keyd||keys.keyq||keys.keye||Math.abs(joy[0])>.08||Math.abs(joy[1])>.08);if(active){P._ccipAt=now;return false}const tp=tgt.o.position,rk=rkPoint(w.n),aim=tp.clone();if(rk){const err=tp.clone().sub(rk.p);if(err.length()<900)aim.addScaledVector(err,.5)}const want=aim.sub(P.o.position).normalize(),f=fwd(P),axis=V().crossVectors(f,want),len=axis.length(),ang=Math.acos(cl(f.dot(want),-1,1));if(ang>.001&&ang<.35&&len>1e-6){const dt=cl((now-(P._ccipAt||now))/1000,0,.05);P._ccipAt=now;const q=new THREE.Quaternion().setFromAxisAngle(axis.multiplyScalar(1/len),Math.min(ang,dt*.48));P.o.quaternion.premultiply(q).normalize();return true}P._ccipAt=now;return false}
-function ccipAim(w,ag){if(P.gnd||WCM)return;if(!avP().ci){if(w.c&&w.t=='rkt')fixSight('rkt');else if(ag&&w.t!='bomb'&&P.gn&&P.ga>0)fixSight('gun');return}if(w.c&&w.t=='rkt'){const auto=heliRktAuto&&P.heli&&tgt&&!tgt.air&&heliRocketAim(w);aimMark(rkPoint(w.n),auto?'CCIP 火箭（自動瞄準）':(P.heli&&heliRktAuto?'CCIP 火箭（自瞄待命）':'CCIP 火箭'),4500,'#ffd35a')}else if(P.heli&&turHud()){}else if(P.gn&&P.ga>0&&(keys.space||ag))aimMark(gunPoint(),'CCIP 機炮',EFR[P.gn[1]],'#ffffff')}
+/* 直升機 CCIP 火箭自動瞄準（預設關閉，可由 ; 鍵或手機選單開關）：以實際彈道模型反解偏航與俯仰角，使 CCIP 落點壓在目標上 */
+let heliRktAuto=false,heliRktActive=false;
+const wrapAng=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+/* 模擬指定偏航與俯仰角下，火箭飛至目標水平距離 D 時的側向誤差 lat 與高度誤差 dy */
+function rkCross(n,yaw,pitch,p0,v0,tp,uHx,uHz,D){
+  const r=RK[n]||RK['Hydra-70'],dt=.025;
+  const cp=Math.cos(pitch),f=V(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
+  const p=p0.clone(),v=v0.clone();
+  let sp=0,yp=p.y,lp=(p.x-tp.x)*uHz-(p.z-tp.z)*uHx;
+  for(let i=1;i<1200;i++){
+    if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);
+    shellStep(p,v,r[2],dt);
+    const s=(p.x-p0.x)*uHx+(p.z-p0.z)*uHz;
+    const l=(p.x-tp.x)*uHz-(p.z-tp.z)*uHx;
+    if(s>=D){
+      const ds=s-sp,k=ds>1e-6?(D-sp)/ds:0;
+      return{ok:true,lat:lp+(l-lp)*k,dy:(yp+(p.y-yp)*k)-tp.y,t:(i-1+k)*dt};
+    }
+    if(p.y<Math.min(p0.y,tp.y)-800&&v.y<0)return{ok:false};
+    sp=s;yp=p.y;lp=l;
+  }
+  return{ok:false};
+}
+
+/* 檢查求解出的彈道在抵達目標前是否會撞上地形 */
+function rkBlocked(n,yaw,pitch,p0,v0,uHx,uHz,D){
+  const r=RK[n]||RK['Hydra-70'],dt=.025;
+  const cp=Math.cos(pitch),f=V(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
+  const p=p0.clone(),v=v0.clone();
+  for(let i=1;i<1200;i++){
+    if((i-1)*dt<r[1])v.addScaledVector(f,r[0]*dt);
+    shellStep(p,v,r[2],dt);
+    const s=(p.x-p0.x)*uHx+(p.z-p0.z)*uHz;
+    if(s>=D-25)return false;
+    if(p.y<=ht(p.x,p.z))return true;
+  }
+  return false;
+}
+
+/* 以數值微分（牛頓法）反解使 CCIP 落點位於目標 tp 的機鼻朝向與仰角 */
+function solveHeliRocketCCIP(n,tp){
+  const p0=P.o.position.clone().add(V(0,-1,0).applyQuaternion(P.o.quaternion));
+  const v0=(P.vel||fwd(P).multiplyScalar(P.v)).clone();
+  const dx=tp.x-p0.x,dz=tp.z-p0.z,D=Math.hypot(dx,dz);
+  if(D<30)return{ok:false,why:'過近'};
+  const uHx=dx/D,uHz=dz/D;
+  let yaw=Math.atan2(dx,dz),pitch=cl(Math.atan2(tp.y-p0.y,D),-.65,.55);
+  const eps=.002;
+  let res=null;
+  for(let it=0;it<6;it++){
+    res=rkCross(n,yaw,pitch,p0,v0,tp,uHx,uHz,D);
+    if(!res.ok)return{ok:false,why:'超出射程'};
+    if(Math.abs(res.lat)<.8&&Math.abs(res.dy)<.8)break;
+    const dpStep=pitch>.54?-eps:eps;
+    const rP=rkCross(n,yaw,pitch+dpStep,p0,v0,tp,uHx,uHz,D);
+    const rY=rkCross(n,yaw+eps,pitch,p0,v0,tp,uHx,uHz,D);
+    if(rP.ok){
+      const dDy=(rP.dy-res.dy)/dpStep;
+      if(dDy>1)pitch=cl(pitch+cl(-res.dy/dDy,-.25,.25),-.65,.55);
+    }
+    if(rY.ok){
+      const dLat=(rY.lat-res.lat)/eps;
+      if(Math.abs(dLat)>1e-3)yaw=wrapAng(yaw+cl(-res.lat/dLat,-.25,.25));
+    }
+  }
+  if(!res||!res.ok||Math.abs(res.lat)>15||Math.abs(res.dy)>15)return{ok:false,why:'超出射程'};
+  if(rkBlocked(n,yaw,pitch,p0,v0,uHx,uHz,D))return{ok:false,why:'彈道受阻'};
+  return{ok:true,yaw,pitch,t:res.t};
+}
+
+function heliRocketAim(w){
+  const now=performance.now();
+  if(!heliRktAuto||!on||help||(NET.on&&P.dead)||!P.heli||w.t!='rkt'||!tgt||tgt.air||tgt.hp<=0){
+    heliRktActive=false;if(P)P._ccipAt=now;return '';
+  }
+  const active=!!(keys.keyw||keys.keys||keys.keya||keys.keyd||keys.keyq||keys.keye||Math.abs(joy[0])>.08||Math.abs(joy[1])>.08);
+  if(active){heliRktActive=false;P._ccipAt=now;return '待命'}
+  const sol=solveHeliRocketCCIP(w.n,tgt.o.position);
+  if(!sol.ok){heliRktActive=false;P._ccipAt=now;return sol.why||'待命'}
+  const q=P.o.quaternion,f=fwd(P);
+  const curYaw=Math.atan2(f.x,f.z),curPitch=Math.asin(cl(f.y,-1,1));
+  const curRoll=Math.atan2(V(1,0,0).applyQuaternion(q).y,V(0,1,0).applyQuaternion(q).y);
+  const errYaw=wrapAng(sol.yaw-curYaw),errPitch=sol.pitch-curPitch;
+  /* 限制介入角度範圍，避免偏離過遠時劇烈甩頭 */
+  if(Math.abs(errYaw)>.7||Math.abs(errPitch)>.55){heliRktActive=false;P._ccipAt=now;return '請對準目標方向'}
+  const dt=cl((now-(P._ccipAt||now))/1000,0,.05);P._ccipAt=now;
+  const nextYaw=curYaw+cl(errYaw,-dt*.9,dt*.9);
+  const nextPitch=curPitch+cl(errPitch,-dt*.65,dt*.65);
+  const nextRoll=curRoll+cl(-curRoll,-dt*1.3,dt*1.3);
+  P.o.quaternion.setFromEuler(new THREE.Euler(-nextPitch,nextYaw,nextRoll,'YXZ')).normalize();
+  heliRktActive=true;
+  return Math.abs(errYaw)<.015&&Math.abs(errPitch)<.015?'CCIP 鎖定':'CCIP 修正中';
+}
+
+function ccipAim(w,ag){heliRktActive=false;
+  if(P.gnd||WCM)return;
+  if(!avP().ci){if(w.c&&w.t=='rkt')fixSight('rkt');else if(ag&&w.t!='bomb'&&P.gn&&P.ga>0)fixSight('gun');return}
+  if(w.c&&w.t=='rkt'){
+    const st=heliRktAuto&&P.heli&&tgt&&!tgt.air?heliRocketAim(w):'';
+    const lb=st?`CCIP 火箭（${st}）`:(P.heli&&heliRktAuto?'CCIP 火箭（自瞄待命）':'CCIP 火箭');
+    aimMark(rkPoint(w.n),lb,4500,'#ffd35a');
+  }else if(P.heli&&turHud()){}
+  else if(P.gn&&P.ga>0&&(keys.space||ag))aimMark(gunPoint(),'CCIP 機炮',EFR[P.gn[1]],'#ffffff');
+}
 around('press','火箭自瞄',(next,c)=>{if(c!='semicolon')return next(c);if(!on||!P||help||(NET.on&&P.dead))return;if(!P.heli)return say('僅直升機支援火箭自動瞄準');if(!avP().ci||!P.w.some(w=>w.t=='rkt'))return say('此機型目前未掛載支援 CCIP 的火箭');heliRktAuto=!heliRktAuto;say('火箭自動瞄準：'+(heliRktAuto?'開啟':'關閉'))});
-before('go','火箭自瞄',()=>{heliRktAuto=false});
+before('go','火箭自瞄',()=>{heliRktAuto=false;heliRktActive=false});
 
 /* 曳光彈與命中 */
 const SH=[],trG=new THREE.BoxGeometry(.22,.22,9),trM=new THREE.InstancedMesh(trG,new THREE.MeshBasicMaterial({color:0xffc070}),420);trM.setColorAt(0,new THREE.Color(1,1,1));trM.frustumCulled=false;trM.count=0;trM.visible=false;sc.add(trM);

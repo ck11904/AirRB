@@ -1203,7 +1203,7 @@ around('step','機炮',(next,dt)=>{if(help){gunOff();return}const pr=P.o.positio
 const p=P.o.position;if(!TWN.on&&Math.abs(p.x-CX)<3300&&Math.abs(p.z-CZ)<3300){const T=cityTop(p.x,p.z);if(P.hp>0&&p.y<T+2){P.hp=0;boom(p.clone(),50);say('撞上建築物！')}for(const m of M)if(m.o.position.y<cityTop(m.o.position.x,m.o.position.z))m.life=0;const b=city.userData.br;if(b&&P.hp>0&&Math.abs(p.z-CZ-b[2])<13&&p.x-CX>b[0]&&p.x-CX<b[1]&&p.y>b[3]-3&&p.y<b[3]+6){P.hp=0;boom(p.clone(),50);say('撞上大橋！')}}});
 before('stop','機炮',t=>{gunOff();flS.visible=false;SH.length=0;trM.visible=false;CAS=CT=null;RING.forEach(o=>o.visible=false);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)gunOff()});
-let ct0=0;after('hud','機炮',()=>{const n=performance.now(),dt=Math.min(.1,(n-ct0)/1000);ct0=n;const c=cam.position,near=Math.hypot(c.x-CX,c.z-CZ);if(near<5200&&!TWN.on)traffic(dt);if(seaU)seaU.value=(n/1000)%3600;if(!on||!P.gn&&!CAS&&!CT)return;
+let ct0=0;after('hud','機炮',()=>{const n=performance.now(),dt=Math.min(.1,(n-ct0)/1000);ct0=n;const c=cam.position,near=Math.hypot(c.x-CX,c.z-CZ);if(near<5200&&!TWN.on)traffic(dt);if(seaU)seaU.value=(n/1000)%3600;if(window.msHud)msHud();if(!on||!P.gn&&!CAS&&!CT)return;
 H.shadowColor='#000';H.shadowBlur=3;H.font='12px system-ui';H.fillStyle=P.ga>0?'#7dffa0':'#ff8a6a';const sta=l=>{const n=MOB&&LY.por;(n?l:[l.join('　')]).forEach((t,i)=>fitT(t,WW/2,LY.st+i*17,n?WW-2*LY.s-34:LY.mw,13))};if(P.gn&&!MOB)txt(`${P.gn[0]}　${P.ga} 發　${P.gn[2]} 發/分`,WW/2,101,'center');
 if(CAS){const A=CAS.A;A.forEach(u=>{if(u.hp<=0)return;const s=scr(u.o.position.clone().add(V(0,8,0)));if(!s)return;SY.push([s[0]-14,s[1]-17,s[0]+14,s[1]+7]);H.fillStyle='#4fc3ff';H.beginPath();H.moveTo(s[0],s[1]-6);H.lineTo(s[0]+6,s[1]);H.lineTo(s[0],s[1]+6);H.lineTo(s[0]-6,s[1]);H.fill();H.fillStyle='#0008';H.fillRect(s[0]-13,s[1]-15,26,4);H.fillStyle='#4fc3ff';H.fillRect(s[0]-13,s[1]-15,26*cl(u.hp/u.h0,0,1),4)});const al=A.filter(u=>u.hp>0).length;H.fillStyle='#4fc3ff';sta([`友軍 ${al}/${A.length}`,`第 ${CAS.w+1}/3 波`,`剩敵軍 ${CAS.W3[CAS.w].filter(u=>u.hp>0).length}`])}
 if(CT){H.font='bold 13px system-ui';H.fillStyle='#ffc23a';if(CT.done)sta([`完成！${CT.t.toFixed(1)} 秒`,'自由飛行中']);else{const r=RING[CT.i],d=r.position.distanceTo(P.o.position),s=scr(r.position);sta([`光圈 ${CT.i+1}/${RING.length}`,`${(d/1000).toFixed(1)} km`,`${CT.t.toFixed(1)}s`]);if(!s){const q=r.position.clone().sub(P.o.position).applyQuaternion(cam.quaternion.clone().invert()),a=Math.atan2(q.x,q.y),R0=Math.min(WW,HH)*.3,x=WW/2+Math.sin(a)*R0,y=HH/2-Math.cos(a)*R0;H.save();H.translate(x,y);H.rotate(a);H.beginPath();H.moveTo(0,-13);H.lineTo(9,8);H.lineTo(-9,8);H.fill();H.restore()}}}});
@@ -1251,7 +1251,7 @@ if(!MOB){const s=Math.min(140,WW*.34,HH*.3),q=Math.min(170,WW*.42,HH*.32)|0;LY={
 else{const sh=38*k,y0=t+(por?0:6),s=(por?Math.min(116*k,WW*.29):Math.min(104*k,HH*.27))|0,dw=54*k,dh=74*k,sy=por?y0+sh+6:t+8,bt=sy+s,left=l+8,right=WW-r-8;let cw,cx0;if(por){cw=(WW-l-r)/6;cx0=l}else{cw=Math.min(58*k,(right-left-2*s-2*(dw+10)-12)/6);cx0=(l+WW-r)/2-cw*3}
 const jt=HH-b-16-128-(por&&tray?(HH<=680?170:264):0),py=por?bt+58:bt+8;LY={k,por,s,rx:left,ry:sy,wx:right-s,wy:sy,dx:por||nW?right-dw:right-s-dw-8,dy:por&&!nW?bt+58:sy,dw,dh,px:left,py:py|0,ps:Math.max(60,Math.min(por?WW*.4:HH*.38,jt-py))|0,strip:[cx0,y0,cw,sh],st:por?sy+16:y0+sh+16,ms:por?bt+22:y0+sh+38,wn:por?bt+44:y0+sh+61,mw:por?WW-24:right-left-2*s-2*(dw+14)}}
 DR=[];if(MOB)for(const id of['stick','tp','tm','wv']){const e=$(id).getBoundingClientRect();if(e.width)DR.push([e.left-4,e.top-4,e.right+4,e.bottom+4])}if(kl.style.display!='none'&&!(MOB&&LY.por)){const e=kl.getBoundingClientRect();if(e.width)DR.push([e.left,e.top,e.right,e.bottom])}}
-const L=LY;RC=[...DR,...(avP().az?[[L.rx,L.ry,L.rx+L.s,L.ry+L.s]]:[]),...(avP().st?[[L.wx,L.wy,L.wx+L.s,L.wy+L.s]]:[]),[L.dx,L.dy,L.dx+(L.dw||84),L.dy+(L.dh||128)]];if(pod)RC.push([L.px,L.py,L.px+L.ps,L.py+L.ps]);if(L.strip)RC.push([L.strip[0],L.strip[1],L.strip[0]+L.strip[2]*6,L.strip[1]+L.strip[3]]);if(msgT>0)RC.push([WW/2-L.mw/2,L.ms-17,WW/2+L.mw/2,L.ms+6]);if(P.warn)RC.push([WW/2-90,L.wn-17,WW/2+90,L.wn+6]);if((CAS||CT||NET.on)&&!L.por)RC.push([WW/2-130,L.st-14,WW/2+130,L.st+5]);L.sy=HH*(MOB&&!L.por?.52:.56);if(P.sv>0&&!P.sd){const w=Math.min(230,WW*.55)/2+10;RC.push([WW/2-w,L.sy-26,WW/2+w,L.sy+20])}SY.length=LB.length=0;return L}
+const L=LY;RC=[...DR,...(avP().az?[[L.rx,L.ry,L.rx+L.s,L.ry+L.s]]:[]),...(avP().st?[[L.wx,L.wy,L.wx+L.s,L.wy+L.s]]:[]),[L.dx,L.dy,L.dx+(L.dw||84),L.dy+(L.dh||128)]];if(pod)RC.push([L.px,L.py,L.px+L.ps,L.py+L.ps]);if(L.strip)RC.push([L.strip[0],L.strip[1],L.strip[0]+L.strip[2]*6,L.strip[1]+L.strip[3]]);if(msgT>0)RC.push([WW/2-L.mw/2,L.ms-17,WW/2+L.mw/2,L.ms+6]);if(P.warn)RC.push([WW/2-90,L.wn-17,WW/2+90,L.wn+6]);if((CAS||CT||LRS||CTY||NET.on)&&!L.por)RC.push([WW/2-130,L.st-14,WW/2+130,L.st+5]);L.sy=HH*(MOB&&!L.por?.52:.56);if(P.sv>0&&!P.sd){const w=Math.min(230,WW*.55)/2+10;RC.push([WW/2-w,L.sy-26,WW/2+w,L.sy+20])}SY.length=LB.length=0;return L}
 /* 自動縮字置中 */
 function fitT(s,x,y,w,px,wt='bold'){H.font=`${wt} ${px}px system-ui`;const m=H.measureText(s).width;if(m>w)H.font=`${wt} ${Math.max(10,px*w/m)}px system-ui`;txt(s,x,y,'center')}
 /* 浮動標籤：找第一個不與面板、按鈕、其他標籤重疊的位置 */
@@ -1356,7 +1356,7 @@ let BASE=AFS[0];
 /* 我方防空：飛彈與近迫砲，攻擊敵機並攔截來襲飛彈 */
 W['MIM-104']={t:'rad',r:9000};GM['MIM-104']=30;
 const BSL=[[268,760,'pat'],[268,-760,'pat'],[-118,900,'pan'],[-118,-900,'pan']];/* 基地防空：x,z,種類 */
-function baseUp(){const[ax,az,ah]=BASE=AFS[TWN.on?TWN.i:NET.on?NET.bs:$('ms').value=='6'?1:0];for(const[x,z,k]of BSL){vehicle(bsV(k),ax+x,az+z);const u=U[U.length-1];Object.assign(u,{team:0,kind:'ally',base:1,ad:k,hp:500,cd:rnd(1,5),name:u.fk?'我方高砲':k=='pat'?'我方防空飛彈':'我方近迫防空'});u.o.position.set(ax+x,ah,az+z);u.o.rotation.y=k=='pat'?0:3.1416}
+function baseUp(){const[ax,az,ah]=BASE=AFS[TWN.on?TWN.i:NET.on?NET.bs:'69'.includes($('ms').value)?1:0];for(const[x,z,k]of BSL){vehicle(bsV(k),ax+x,az+z);const u=U[U.length-1];Object.assign(u,{team:0,kind:'ally',base:1,ad:k,hp:500,cd:rnd(1,5),name:u.fk?'我方高砲':k=='pat'?'我方防空飛彈':'我方近迫防空'});u.o.position.set(ax+x,ah,az+z);u.o.rotation.y=k=='pat'?0:3.1416}
 const oth=P.d.heli||P.d.big,key=oth?'f16':P.d.s;curName=oth?'F-16C':P.d.name;for(let i=0;i<2;i++){const o=jet(key,0x8b959d);legs(o,key);o.userData.gear.set(1);o.position.set(ax+262,ah+gearH(key),az-250+i*48);o.rotation.y=-1.5708;sc.add(o);BP.push(o)}curName=P.d.name}
 function defend(dt){for(const u of U){if(!u.ad||u.hp<=0)continue;u.cd-=dt;if(u.cd>0)continue;const p=u.o.position,far=u.ad=='pat';let b=null,bd=far?6200:2600;for(const e of U){if(e.team!=1||!e.air||e.hp<=0)continue;const d=e.o.position.distanceTo(p);if(d<bd&&e.o.position.y-p.y>40){bd=d;b=e}}
 if(!far){const m=M.find(m=>m.team==1&&m.o.position.distanceTo(p)<2300);if(m){const q=m.o.position;adFire(u,m,6,.0026,0,true);u.cd=.2;continue}}
@@ -1670,7 +1670,7 @@ around('go','敵機戰術',(next)=>{const q=P;next();if(P===q)return;LW=null;FLA
 after('clear','敵機戰術',()=>{FLA.length=0;LW=null});
 
 /* ===== 按鍵列表：橫式螢幕保留，直式隱藏 ===== */
-const KLI=[['S／↓','拉起'],['W／↑','推頭'],['A D','滾轉'],['Q E','偏航'],['R F','油門增減'],['空白','機炮'],['Enter','發射'],['G','換武器'],['T','換目標'],['C','干擾彈'],['V','切換視角'],['N','自由視角'],['M（按住）','武器視角'],['B','雷達距離'],['X','CCIP／CCRP'],['P','瞄準吊艙'],['Z','吊艙變焦'],['I','熱像／電視'],['J','拋油箱'],['L','起落架'],['K','減速板／煞車'],['H','顯示／隱藏列表'],['Esc','離開']];
+const KLI=[['S／↓','拉起'],['W／↑','推頭'],['A D','滾轉'],['Q E','偏航'],['R F','油門增減'],['空白','機炮'],['Enter','發射'],['G','換武器'],['T','換目標'],['C','干擾彈'],['V','切換視角'],['N','自由視角'],['M（按住）','武器視角'],['B','雷達距離'],['X','CCIP／CCRP'],['P','瞄準吊艙'],['Z','吊艙變焦'],['I','熱像／電視'],['J','拋油箱'],['L','起落架'],['K','減速板／煞車'],['U','時間加速（長程任務）'],['H','顯示／隱藏列表'],['Esc','離開']];
 document.head.insertAdjacentHTML('beforeend',`<style>#kl b{color:#ffd58a;font-weight:600}@media(orientation:portrait){.mob #kl{display:none!important}}
 @media(orientation:landscape){html.mob #kl{left:calc(146px + env(safe-area-inset-left,0px));right:calc(246px + env(safe-area-inset-right,0px));bottom:4px;width:fit-content;max-width:none;margin:0 auto;white-space:normal;text-align:center;pointer-events:auto;cursor:pointer;font-size:10px;line-height:1.5;padding:3px 7px;background:#0d1b2688}html.mob #kl span{white-space:nowrap;margin:0 5px;display:inline-block}html.mob #tm{bottom:calc(14px + var(--kl,0px) + env(safe-area-inset-bottom,0px))!important}html.mob #kl.hd{display:none!important}}
 @media(orientation:landscape) and (min-width:1000px){html.mob #kl{font-size:12px}}
@@ -1679,7 +1679,7 @@ let klC=false,klU=false,klK='';function klDraw(){const land=MOB&&WW>HH;if(!klU&&
 const hide=land&&op&&HH<520;kl.classList.toggle('hd',hide);const h=land&&klOn&&on&&!hide?kl.offsetHeight+4:0;document.documentElement.style.setProperty('--kl',h+'px');lyK=''}
 kl.onclick=()=>{if(MOB){klU=true;klC=!klC;klK=''}};
 /* 手機選單改為 4 欄 12 鍵 */
-$('tm').innerHTML='';for(const[t,c,i,cls]of[['CCRP','keyx','m1'],['吊艙','keyp','m2'],['變焦','keyz','m3'],['雷達','keyb'],['拋油箱','keyj'],['左舵','keyq'],['右舵','keye'],['自由視角','keyn','m7'],['武器視角','keym','m8'],['音效',null,'m4'],['音樂',null,'m5'],['離開',null,'m6','q']]){const b=document.createElement('button');b.textContent=t;if(i)b.id=i;if(cls)b.className=cls;$('tm').append(b);if(c){b.dataset.q=c;const up=()=>{keys[c]=false;b.classList.remove('dn')};b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('dn');press(c)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()}}
+$('tm').innerHTML='';for(const[t,c,i,cls]of[['CCRP','keyx','m1'],['吊艙','keyp','m2'],['變焦','keyz','m3'],['雷達','keyb'],['拋油箱','keyj'],['左舵','keyq'],['右舵','keye'],['自由視角','keyn','m7'],['武器視角','keym','m8'],['音效',null,'m4'],['音樂',null,'m5'],['加速','keyu','m9'],['離開',null,'m6','q']]){const b=document.createElement('button');b.textContent=t;if(i)b.id=i;if(cls)b.className=cls;$('tm').append(b);if(c){b.dataset.q=c;const up=()=>{keys[c]=false;b.classList.remove('dn')};b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('dn');press(c)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()}}
 $('m4').onclick=()=>mu.click();$('m5').onclick=()=>mb.click();$('m6').onclick=()=>setTimeout(()=>press('escape'),30);
 document.head.insertAdjacentHTML('beforeend','<style>html #tm{grid-template-columns:repeat(4,1fr)}html #tm button{white-space:nowrap}@media(orientation:landscape) and (max-width:680px){html #tm{grid-template-columns:repeat(3,1fr)}}@media(orientation:landscape) and (max-width:600px){html #tm button{font-size:10px;padding:0}}@media(orientation:portrait) and (max-height:680px){html #tm{bottom:calc(185px + env(safe-area-inset-bottom,0px));padding:5px;gap:4px}html #tm button{height:32px;font-size:11px}#ta{gap:5px!important}#ta .s,#ta .h{height:34px!important}#n1,#n2{height:31px!important}#ta .b{height:50px!important}#wv{bottom:calc(184px + env(safe-area-inset-bottom,0px));height:32px}}</style>');
 /* 剛投放武器時，在按鈕區顯示按住觀看的按鈕 */
@@ -2938,7 +2938,7 @@ after('show','選單同步',()=>{const l=$('lo').querySelectorAll('select');if(l
 document.querySelectorAll('#menu select,#ac,#ef,#gt,#ms').forEach(e=>e.setAttribute('autocomplete','off'));
 const acSync=()=>{if(!on&&stId!==+$('ac').value&&DB[$('ac').value])show()};before('go','選單同步',acSync);addEventListener('pageshow',()=>setTimeout(acSync,60));setInterval(acSync,500);
 /* 版本號：確認瀏覽器載入的是不是新版 */
-const VER='v49（2026-12-25）';document.querySelector('#menu').insertAdjacentHTML('beforeend',`<p id=ver_ style="margin:12px 0 4px;color:#7f98a4;font-size:12px;text-align:center">版本 ${VER}</p>`);
+const VER='v50（2026-12-25）';document.querySelector('#menu').insertAdjacentHTML('beforeend',`<p id=ver_ style="margin:12px 0 4px;color:#7f98a4;font-size:12px;text-align:center">版本 ${VER}</p>`);
 </script>
 <script>
 /* ===== GBU-39 的菱形滑翔翼：掛載時收在彈體背上，投放後張開 =====
@@ -3100,7 +3100,7 @@ U.push({o:g,team:1,air:false,kind:'aaa',sg:k,hp:s.hp,v:0,cd:9,name:s.nm,aa:{t,b,
 /* ---- 射控：搜索、提前量、點放 ---- */
 /* 砲口在車體座標（已含縮放）的位置 */
 function aaMuz(u,i){const a=u.aa,p=a.mz[i%a.mz.length].clone();if(!a.b)return p.applyAxisAngle(V(0,1,0),a.az);return p.applyQuaternion(a.b.quaternion).add(a.b.position).applyQuaternion(a.t.quaternion).add(a.t.position).multiplyScalar(u.o.scale.x)}
-const aaLos=(a,b)=>{for(let i=1;i<9;i++){const k=i/9,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if(ht(x,z)>a.y+(b.y-a.y)*k)return false}return true};
+const aaLos=(a,b)=>{if(CTY&&!ctyLos(a,b))return false;for(let i=1;i<9;i++){const k=i/9,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if(ht(x,z)>a.y+(b.y-a.y)*k)return false}return true};
 /* 基地近迫砲沿用原本外型，但同樣改為發射真正的砲彈 */
 const AAB={nm:'',cal:30,v:960,rpm:4000,n:14,rg:2600,sg:6,dp:3.6,sl:90,b:[1,1.5],dm:1.6,rd:'S6',ic:2400,ix:.9,ie:.5,e:0,r:1};
 /* ---- 攔截來襲彈藥 ---- 只處理空對地飛彈、反輻射飛彈與炸彈；火箭彈太小太快，不攔截 */
@@ -4403,6 +4403,68 @@ after('hud','機炮特效',()=>{if(!on||view!=1||WCM||!P||!(P.gf>0)||!P.gn||!P.d
 const gfx0=()=>{MF.length=CSH.length=0;csM.count=0;csM.visible=false;if(mfO){mfO.visible=false;mfO.geometry.instanceCount=0}};after('clear','機炮特效',gfx0);after('stop','機炮特效',gfx0);
 </script>
 <script>
+/* ===== 任務：長程對地打擊（8）、打擊城區內裝甲（9） ===== */
+let LRS=null;/* 長程任務狀態；CTY 為城區任務狀態 */var CTY=null;
+$('ms').append(new Option('長程對地打擊',8));$('ms').append(new Option('打擊城區內裝甲',9));
+MI[8]='目標在遠方，途中會遇到防空陣地和攔截機。飛到目標區摧毀三處設施就算成功。沿途安全時可按 U（手機在「更多」裡的「加速」）以四倍速前進。';
+MI[9]='敵軍裝甲部隊開進港灣城市的街道，居民已撤離。找出並摧毀所有車輛，武器會被大樓擋住，要從街道方向或高角度攻擊。打中建築算附帶損害，會影響評價。';
+$('ms').insertAdjacentHTML('afterend',`<select id=lrd aria-label=目標距離 style="display:none">${[40,60,80,100].map(k=>`<option value=${k}${k==60?' selected':''}>目標距離：${k} 公里${k==40?'（短）':k==100?'（遠，注意油量）':''}</option>`).join('')}</select>`);
+around('mode','長程與城區',next=>{const m=$('ms').value;$('lrd').style.display=m=='8'?'':'none';if(m!='8'&&m!='9')return next();for(const i of['ef','en','gt','gn','sn'])$(i).style.display='';$('gt').value='mix';if(m=='8'){$('en').value=2;$('gn').value=4;$('sn').value=3}else{$('en').value=0;$('gn').value=8;$('sn').value=0}mInfo()});
+around('foeFallback','長程與城區',next=>{if($('ms').value!='8'&&$('ms').value!='9')next()});
+before('go','長程與城區',()=>{LRS=CTY=null;const m=$('ms').value;if((m=='8'||m=='9')&&$('gt').value=='ship')$('gt').value='mix'});
+after('go','長程與城區',()=>{if(!on||!P||NET.on)return;const m=$('ms').value;if(m=='8')lrStart();if(m=='9')ctyStart()});
+const slowP=()=>P.heli?.3:P.d.ww?.4:1,gLand=()=>U.filter(u=>u.team==1&&!u.air&&u.name!='驅逐艦'),dropU=u=>{const i=U.indexOf(u);if(i>=0)U.splice(i,1);sc.remove(u.o)},airGo=(x,y,z,a)=>{P.o.position.set(x,y,z);P.o.quaternion.setFromAxisAngle(V(0,1,0),a);if(P.vel)P.vel.copy(fwd(P).multiplyScalar(P.v));P.fuel=fu0(P.d)};
+
+/* ---- 長程對地打擊 ---- */
+function lrStart(){const k=slowP(),D=+$('lrd').value*1000*k,o=P.o.position.clone(),gnd=$('sp').value=='1';let X=0,Z=0,a=0;
+/* 目標區要在平坦陸地，避開城市與機場 */for(let i=0;i<40;i++){a=rnd(-.6,.6);[X,Z]=site(o.x+Math.sin(a)*D,o.z+Math.cos(a)*D,60);if(hr(X,Z)>16&&Math.hypot(X-CX,Z-CZ)>7000&&!inAF(X,Z,3500))break}a=Math.atan2(X-o.x,Z-o.z);const f=[Math.sin(a),Math.cos(a)],L=Math.hypot(X-o.x,Z-o.z);
+U.filter(u=>u.name=='驅逐艦').forEach(dropU);NOZ=[];const T=[],ids=[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,3);
+for(const[i,j]of ids.map((q,j)=>[q,j])){const b=j*2.094+rnd(0,.6),n=U.length;let[x,z]=site(X+Math.sin(b)*430,Z+Math.cos(b)*430,60);strat(i,x,z);const u=U[n],p=u.o.position;p.y=Math.max(0,gh(x,z));for(const r of[-58,-29,0,29,58])for(const s of[-38,0,38])p.y=Math.max(p.y,gh(x+r,z+s)+.15);NOZ.push([x,z,95]);T.push(u)}
+/* 防空：約三分之一在途中，其餘保護目標 */const G_=gLand().filter(u=>!T.includes(u)),S_=G_.filter(u=>u.kind=='sam'),V_=G_.filter(u=>u.kind!='sam'),move=(u,x,z)=>{const[p,q]=site(x,z,14);put(u,p,q,-f[0],-f[1]);NOZ.push([p,q,36])};
+S_.forEach((u,i)=>{if(i<Math.ceil(S_.length/3)){const e=(i%2?1:-1)*rnd(2500,5000)*Math.max(.5,k),d=L*(.5+i*.12);move(u,o.x+f[0]*d+f[1]*e,o.z+f[1]*d-f[0]*e)}else{const b=a+3.1416+(i-1)*1.3;move(u,X+Math.sin(b)*3000,Z+Math.cos(b)*3000)}});
+V_.forEach((u,i)=>{const b=i*2.4,r=650+(i%3)*180;move(u,X+Math.sin(b)*r,Z+Math.cos(b)*r)});
+/* 攔截機先不出現 */const W=U.filter(u=>u.team==1&&u.air);W.forEach(dropU);
+if(!gnd)airGo(o.x,P.heli?ht(o.x,o.z)+220:P.d.ww?3000:5500,o.z,a);regrow();world(P.o.position);tgt=null;LRS={T,W,X,Z,a,L,k,t:0,n:0,sam:0,near:0,c:V(X,Math.max(0,ht(X,Z)),Z)};
+say(`目標在 ${(L/1000).toFixed(0)} 公里外，沿指示方向前進`)}
+const lrD=()=>Math.hypot(P.o.position.x-LRS.X,P.o.position.z-LRS.Z);
+function lrStep(dt){const q=LRS,d=lrD(),p=P.o.position;q.t+=dt;
+if(q.W.length&&d<q.L*.55){const h=Math.atan2(q.X-p.x,q.Z-p.z),R_=(P.d.ww?5000:P.heli?9000:22000);q.W.splice(0).forEach((u,i,l)=>{const s=(i-(l.length-1)/2)*(P.d.ww?300:900),x=p.x+Math.sin(h)*R_+Math.cos(h)*s,z=p.z+Math.cos(h)*R_-Math.sin(h)*s;u.o.position.set(x,Math.max(ht(x,z)+900,p.y+rnd(-600,900)),z);u.o.quaternion.setFromAxisAngle(V(0,1,0),h+3.1416);if(u.vel)u.vel.copy(fwd(u).multiplyScalar(u.v));U.push(u);sc.add(u.o);hitGrid(u)});say('警告：敵方攔截機升空！')}
+if(!q.sam&&U.some(u=>u.kind=='sam'&&u.hp>0&&u.o.position.distanceTo(p)<17000)){q.sam=1;if(!P.d.ww)say('即將進入防空飛彈射程，注意告警')}
+if(!q.near&&d<15000*q.k){q.near=1;say('接近目標區，按 T 選擇設施')}
+/* 三處設施全毀就完成 */if(P.hp>0&&!q.T.some(u=>u.hp>0))for(const u of U)if(u.team==1&&u.hp>0){u.hp=0;sc.remove(u.o)}}
+
+/* ---- 打擊城區內裝甲 ---- */
+/* 沿兩點連線檢查是否被大樓擋住 */
+function ctyLos(a,b,mg=0){const d=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y),n=Math.ceil(d/9);if(lo>350)return true;/* 只需檢查 350 公尺以下的一段 */const up=b.y>a.y,s=up?a:b,e=up?b:a,m=hi>350?(350-lo)/(hi-lo):1;for(let i=1,N=Math.min(700,Math.ceil(n*m));i<=N;i++){const k=i/N*m,x=s.x+(e.x-s.x)*k,z=s.z+(e.z-s.z)*k;if(cityTop(x,z)>s.y+(e.y-s.y)*k-mg*Math.min(1,i/3))return false}return true}
+/* 街道：(i,j) 為路口，路段兩側都有街區才算 */
+const rdV=(i,j)=>cellT(i-1,j)>0&&cellT(i,j)>0,rdH=(i,j)=>cellT(i,j-1)>0&&cellT(i,j)>0,rdOK=(i,j,a,b)=>a?rdH(a>0?i:i-1,j):rdV(i,b>0?j:j-1),CDR=[[1,0],[0,1],[-1,0],[0,-1]];
+function ctyStart(){let nV=+$('gn').value||8;const keep=gLand(),air=U.filter(u=>u.team==1&&u.air),S_=keep.filter(u=>u.kind=='sam'),mix=$('gt').value=='mix';U.filter(u=>u.name=='驅逐艦').forEach(dropU);let L=keep.filter(u=>u.kind!='sam'&&u.kind!='struct');
+/* 混合車隊：戰車為主，沒有卡車 */if(mix||L.length<nV){L.forEach(dropU);const g=mix?['tank','tank','apc','aaa']:[$('gt').value];L=[];for(let i=0;i<nV;i++){const n=U.length;vehicle(g[i%g.length],CX,CZ);L.push(U[n])}}
+const E_=[];for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++){const r=Math.hypot(i,j)*CP;if(r<300||r>1800)continue;for(const[a,b]of CDR)if(rdOK(i,j,a,b)&&Math.hypot(i+a,j+b)*CP<1800)E_.push([i,j,a,b])}E_.sort(()=>Math.random()-.5);const used=[];
+L.forEach((u,n)=>{const e=E_.find(e=>used.every(q=>Math.hypot(q[0]-e[0],q[1]-e[1])*CP>300))||E_[n]||[0,0,0,1];used.push(e);const hold=n%3==2;u.cy={i:e[0],j:e[1],a:e[2],b:e[3],s:rnd(20,CP-20),h:Math.atan2(e[2],e[3]),sp:hold?0:rnd(4.5,8),w:hold?rnd(25,60):0,v:0};u.mv=V();u.h0=u.hp;ctyPut(u)});
+S_.forEach((u,i)=>{const b=rnd(0,6.28),[x,z]=site(CX+Math.sin(b)*4300,CZ+Math.cos(b)*4300,14);put(u,x,z,-Math.sin(b),-Math.cos(b))});
+air.forEach((u,i)=>{const s=(i-(air.length-1)/2)*600;u.o.position.set(CX+s,rnd(1800,2800),CZ+(P.d.ww?1500:6000));u.o.rotation.y=3.1416});
+if($('sp').value!='1'){const k=slowP(),d=P.heli?4300:P.d.ww?6500:11000;airGo(CX,P.heli?260:P.d.ww?1300:2300,CZ-d,0)}regrow();world(P.o.position);city.visible=true;tgt=null;CTY={L,n:L.length,hit:0,t:0,los:null,lt:0};say('敵軍裝甲在城裡，按 T 逐一搜尋')}
+/* 靠右行駛 */
+function ctyPut(u){const c=u.cy,x=CX+c.i*CP+c.a*c.s-c.b*5.5,z=CZ+c.j*CP+c.b*c.s+c.a*5.5;c.x=c.x==null?x:c.x;c.z=c.z==null?z:c.z;const q=c.k||1;c.x+=(x-c.x)*q;c.z+=(z-c.z)*q;put(u,c.x,c.z,Math.sin(c.h),Math.cos(c.h))}
+function ctyStep(dt){const q=CTY;q.t+=dt;for(const u of q.L){if(u.hp<=0||!u.cy)continue;const c=u.cy;let go=c.sp;if(c.w>0){c.w-=dt;go=0;if(c.w<=0)c.sp=c.sp||rnd(4.5,8)}
+/* 前方有車就停下 */if(go)for(const o of q.L){if(o==u||o.hp<=0)continue;const dx=o.o.position.x-u.o.position.x,dz=o.o.position.z-u.o.position.z,f=dx*c.a+dz*c.b;if(f>0&&f<26&&Math.abs(dx*c.b-dz*c.a)<7){go=0;break}}
+c.v+=cl(go-c.v,-6*dt,2.5*dt);const h=Math.atan2(c.a,c.b),e=Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h));c.h+=cl(e,-1.1*dt,1.1*dt);const sp=c.v*(Math.abs(e)>.5?.45:1);c.s+=sp*dt;u.mv.set(Math.sin(c.h)*sp,0,Math.cos(c.h)*sp);
+if(c.s>=CP){c.s-=CP;c.i+=c.a;c.j+=c.b;const l=CDR.filter(([a,b])=>(a!=-c.a||b!=-c.b)&&rdOK(c.i,c.j,a,b)&&Math.hypot(c.i+a,c.j+b)*CP<1900),st_=l.find(([a,b])=>a==c.a&&b==c.b),n=st_&&Math.random()<.55?st_:l[Math.random()*l.length|0]||[-c.a,-c.b];c.a=n[0];c.b=n[1];if(Math.random()<.12)c.w=rnd(6,16)}
+c.k=1-Math.exp(-dt*1.6);if(sp>.05||Math.abs(e)>.01){ctyPut(u);if(sp>3&&Math.random()<dt*1.5&&u.o.position.distanceTo(cam.position)<2500)puff(u.o.position.clone().add(V(rnd(-2,2),.6,rnd(-2,2))),0x9a948a,.9,2)}}
+/* 附帶損害：我方武器打在建築上 */for(const m of M)if(m.from==P&&m.life<=0&&!m.cd_&&m.o.position.y<cityTop(m.o.position.x,m.o.position.z)){m.cd_=1;q.hit++;say(`打中民用建築！附帶損害 ${q.hit}`)}
+if((q.lt-=dt)<=0){q.lt=.2;q.los=tgt&&!tgt.air&&tgt.hp>0?ctyLos(P.o.position.clone().add(V(0,-3,0)),tgt.o.position.clone().add(V(0,2,0)),5):null}}
+const ctyR=q=>q.hit==0?'S':q.hit<=2?'A':q.hit<=5?'B':'C';
+
+after('step','長程與城區',dt=>{if(!on||help||!P)return;if(LRS)lrStep(dt);if(CTY)ctyStep(dt)});
+around('stop','長程與城區',(next,t)=>{const c=CTY,l=LRS,mm=s=>`${s/60|0} 分 ${s%60|0} 秒`;if(/^任務完成/.test(t||'')){if(c)t+=`　評價 ${ctyR(c)}（附帶損害 ${c.hit} 處，用時 ${mm(c.t)}）`;if(l)t+=`　航程 ${(l.L/1000).toFixed(0)} 公里，用時 ${mm(l.t)}`}LRS=CTY=null;next(t)});
+/* 畫面：目標方向、距離與預計時間；城區任務顯示剩餘車輛與遮擋提示 */
+after('hud','長程與城區',()=>{if(CTY&&cars)cars.visible=false});
+/* 由機炮模組的 HUD 階段呼叫，標籤才會參與排版 */function msHud(){if(!on||!P||WCM||!LRS&&!CTY)return;H.shadowColor='#000';H.shadowBlur=3;const n=MOB&&LY.por,sta=l=>(n?l:[l.join('　')]).forEach((t,i)=>fitT(t,WW/2,LY.st+i*17,n?WW-2*LY.s-34:LY.mw,13));
+if(LRS){const q=LRS,d=lrD(),v=P.vel?Math.hypot(P.vel.x,P.vel.z):P.v,e=d/Math.max(v,1),al=q.T.filter(u=>u.hp>0).length;H.fillStyle='#ffc23a';sta([`目標 ${(d/1000).toFixed(1)} km`,v>20?`約 ${e/60|0}:${String(e%60|0).padStart(2,'0')}${tmX?' ▶▶四倍速':''}`:'尚未起飛',`設施 ${al}/3`]);if(d<9000*q.k&&tgt)return;const w=q.c.clone().add(V(0,60,0)),s=scr(w);H.fillStyle=H.strokeStyle='#ffc23a';H.lineWidth=1.8;if(s){SY.push([s[0]-11,s[1]-11,s[0]+11,s[1]+11]);H.beginPath();H.moveTo(s[0],s[1]-10);H.lineTo(s[0]+9,s[1]);H.lineTo(s[0],s[1]+10);H.lineTo(s[0]-9,s[1]);H.closePath();H.stroke();lab([`目標區 ${(d/1000).toFixed(0)} km`],s[0],s[1],14)}else{const r=w.sub(P.o.position).applyQuaternion(cam.quaternion.clone().invert()),a=Math.atan2(r.x,r.y),R0=Math.min(WW,HH)*.3;H.save();H.translate(WW/2+Math.sin(a)*R0,HH/2-Math.cos(a)*R0);H.rotate(a);H.beginPath();H.moveTo(0,-13);H.lineTo(9,8);H.lineTo(-9,8);H.fill();H.restore()}}
+if(CTY){const q=CTY;H.fillStyle='#ffc23a';sta([`剩餘裝甲 ${q.L.filter(u=>u.hp>0).length}/${q.n}`,`附帶損害 ${q.hit}`]);if(tgt&&!tgt.air&&q.los!=null){const s=scr(tgt.o.position);if(s){H.fillStyle=q.los?'#7dffa0':'#ffb64a';lab([q.los?'視線暢通':'被大樓遮擋'],s[0],s[1],30)}}}}
+</script>
+<script>
 /* ===== 二戰模式：二戰機型只在這個模式（或限定二戰的多人房間）出現；敵機、任務名稱與地面目標一起切換 ===== */
 let WMD=false;const ACG=(()=>{const ac_=$('ac');ac_.querySelectorAll(`optgroup[label="${ERA[3]}"]`).forEach(g=>g.remove());const M_=[...ac_.children],W_={},J=document.createElement('optgroup');J.label='噴射機與火箭機';DB.forEach((d,i)=>{if(!d.ww)return;if(d.wj)return J.append(new Option(`${d.name}（${d.n}）`,i));const l='螺旋槳機｜'+d.n;(W_[l]||(W_[l]=Object.assign(document.createElement('optgroup'),{label:l}))).append(new Option(d.name,i))});return{m:M_,w:[...Object.values(W_),J]}})();
 const EFG=(()=>{const e=$('ef');for(const o of[...e.options])if(+o.value==-4||DB[o.value]&&DB[o.value].ww)o.remove();const w=[new Option('敵機：隨機（對立陣營）',-1),new Option('敵機：噴射機（對立陣營）',-5)];DB.forEach((d,i)=>d.ww&&w.push(new Option(`敵機：${d.name}（${d.n}）`,i)));return{m:[...e.children],w}})();
@@ -4539,6 +4601,15 @@ Object.assign(el.style,{display:'block',left:x+'px',top:y+'px',width:s+'px',heig
 after('show','瞄準影像',()=>{const d=DB[$('ac').value],e=$('avp');if(!d||!e)return;const p=st_.find(n=>TGD[n]),a=avOf(d),s=p?PDF[p]:a.tn?PDB.find(q=>q[0].test(a.tn))[1]:null;if(!s)return;const r=document.createElement('div'),b=document.createElement('b');b.textContent='光電視場：';r.append(b,pdTx(s)+(GRN.test(d.name)?'；綠色單色顯示':''));e.append(r)});
 $('m3').insertAdjacentHTML('afterend','<button data-t=keyi id=mI>影像</button>');$('mI').onpointerdown=e=>{e.preventDefault();press('keyi')};
 let m3K='';after('hud','瞄準影像',()=>{if(!on||!P)return;const s=pdSpec(P),k=s?zoom+'|'+pmd+'|'+pod:'';/* 手機面板維持 12 鍵：開啟吊艙時以影像鍵取代音樂鍵 */{const v=s&&pod;$('mI').style.display=v?'':'none';if($('m5'))$('m5').style.display=v?'none':''}if(!s)return;const l=pdLs(s);if(l&&l[zoom]!=null)$('m3').textContent='變焦 '+dg_(l[zoom]);$('mI').textContent='影像 '+PMN[pmd];m3K=k});
+</script>
+<script>
+/* ===== 長程任務的四倍速：附近有威脅或接近目標時自動恢復正常 ===== */
+let tmX=false,tmB=null;function tmWhy(){if(!on||!P||!LRS)return'只有長程對地打擊任務可以加速';const p=P.o.position,k=LRS.k;if(P.hp<=0||P.gnd)return'起飛後才能加速';if(p.y-Math.max(0,ht(p.x,p.z))<(P.heli?60:250))return'高度太低，不能加速';if(lrD()<14000*k)return'已接近目標區';if(M.some(m=>m.to==P||m.from==P))return'空中有飛彈，不能加速';for(const u of U){if(u.team!=1||u.hp<=0)continue;const d=u.o.position.distanceTo(p);if(u.air&&d<(P.d.ww?7000:26000)||u.kind=='sam'&&d<(P.d.ww?8000:17000))return'附近有敵人，不能加速'}return''}
+around('press','時間加速',(next,c)=>{if(c!='keyu')return next(c);if(!on||help)return;if(tmX){tmX=false;return say('恢復正常速度')}const w=tmWhy();if(w)return say(w);tmX=true;say('四倍速前進')});
+around('step','時間加速',(next,dt)=>{next(dt);if(!tmX)return;for(let i=0;i<3&&on&&!help;i++){const w=tmWhy();if(w){tmX=false;if(on)say('恢復正常速度：'+w);return}next(dt)}});
+before('go','時間加速',()=>{tmX=false});before('stop','時間加速',()=>{tmX=false});
+before('hud','時間加速',()=>{if($('m9')){$('m9').classList.toggle('ac',tmX);const v=LRS?'':'none';/* 按鈕列維持三排：只在長程任務出現，並暫時取代音效與音樂鈕 */if(tmB!==v){tmB=v;$('m9').style.display=v;document.documentElement.classList.toggle('lrg',!!LRS);lyK=''}}});
+document.head.insertAdjacentHTML('beforeend','<style>html.lrg #m4,html.lrg #m5{display:none!important}</style>');
 </script>
 <script>
 /* ===== 啟動：全部模組就緒後才建立機庫模型；還原上次的模式與戰機 ===== */
